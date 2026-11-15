@@ -302,8 +302,13 @@ class InstallCommand extends Command
     {
         $result = null;
 
-        $this->components->task($title, function () use ($command, &$result) {
-            $result = Process::path(base_path())->timeout(900)->run($command);
+        // Дочірній процес успадковує змінні середовища цього процесу, а той прочитав .env ще до правок;
+        // успадковане значення перекриває файл, тож без цього міграції пішли б на стару адресу бази.
+        // false прибирає змінну з оточення — дочірній процес бере її зі свіжого .env.
+        $environment = array_fill_keys((new EnvFile(base_path('.env')))->keys(), false);
+
+        $this->components->task($title, function () use ($command, $environment, &$result) {
+            $result = Process::path(base_path())->env($environment)->timeout(900)->run($command);
 
             return $result->successful();
         });

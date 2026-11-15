@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Filament\Resources\DiningTables\Pages\CreateDiningTable;
+use App\Filament\Resources\DiningTables\Pages\EditDiningTable;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\DiningTable;
 use App\Models\Hall;
@@ -25,6 +26,21 @@ it('створює столик із випадковим QR-токеном', fu
         ->assertHasNoFormErrors();
 
     expect(DiningTable::sole()->qr_token)->toHaveLength(40);
+});
+
+it('показує у формі столика схему залу з іншими столиками й попереджає про вихід за межі', function () {
+    $this->actingAs(User::factory()->manager()->create());
+    $hall = Hall::factory()->create(['plan_width' => 1200, 'plan_height' => 800]);
+    $table = DiningTable::factory()->for($hall)->create(['number' => '31', 'x' => 100, 'y' => 100, 'width' => 100, 'height' => 100]);
+    DiningTable::factory()->for($hall)->create(['number' => '32', 'x' => 400, 'y' => 100]);
+
+    livewire(EditDiningTable::class, ['record' => $table->getRouteKey()])
+        ->assertSee('Схема залу')
+        ->assertSeeHtml('>32</text>')
+        ->assertSeeHtml('>31</text>')
+        ->assertDontSee('виходить за межі')
+        ->fillForm(['x' => 1150])
+        ->assertSee('виходить за межі');
 });
 
 it('не приймає мінімум гостей, більший за кількість місць', function () {

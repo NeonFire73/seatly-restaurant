@@ -8,6 +8,8 @@ A web application for a fictional restaurant that covers the whole service cycle
 
 Laravel 13 · Filament 5 · Livewire 4 · Tailwind CSS 4 · MySQL 8 · Pest
 
+![Picking a table on the floor plan in the booking wizard](guide/screenshots/booking.png)
+
 ## 1. Features
 
 **For guests — no sign-up**
@@ -17,12 +19,22 @@ Laravel 13 · Filament 5 · Livewire 4 · Tailwind CSS 4 · MySQL 8 · Pest
 - A table page behind a QR code: menu, the bill with dish statuses, payment with a tip, a "Call the waiter" button.
 - Two languages: Ukrainian and English.
 
+| Home page | Table bill behind the QR code |
+|---|---|
+| ![Home page of the site](guide/screenshots/home.png) | <img src="guide/screenshots/table-bill.png" alt="Table bill on a phone: items with statuses, amount due and the Pay button" width="260"> |
+
 **For staff — a role-based admin panel** (the panel itself is in Ukrainian)
 
 - **Waiter:** the "Hall" page with table states, seating guests, orders, cash or card-terminal payments, own tips.
 - **Kitchen:** a board with the "Now" queue and scheduled pre-orders.
 - **Manager:** bookings and the schedule, menu, halls and tables with QR codes, payments and refunds, the tips report, working hours, a dashboard with revenue.
 - **Owner:** everything the manager has, plus site content (texts, translations, images, SEO), staff and settings — including paid booking and its price.
+
+| Dashboard | Hall | Kitchen |
+|---|---|---|
+| ![Dashboard: today's bookings, revenue, tips, 30-day revenue chart](guide/screenshots/admin-dashboard.png) | ![The Hall page: table cards with states and amounts due](guide/screenshots/admin-hall.png) | ![Kitchen board: the Now queue and scheduled pre-orders](guide/screenshots/admin-kitchen.png) |
+
+The screenshots show the demo data created by the install command (Ukrainian interface).
 
 **Under the hood**
 

@@ -96,6 +96,23 @@ final class StaffNotifier
     }
 
     /**
+     * За замовленням сплачено більше, ніж у рахунку (частина 2, п. 6.7): зайве має повернути менеджер.
+     */
+    public static function orderOverpaid(Payment $payment, int $overpaid): void
+    {
+        $order = $payment->order;
+
+        self::send(
+            Notification::make()
+                ->title('Столик №'.$order->table->number.': переплата '.Money::format($overpaid, 'uk'))
+                ->body('Замовлення № '.$order->number.' сплачено двічі. Поверніть зайве в розділі «Платежі» (платіж '.$payment->id.').')
+                ->icon('heroicon-o-exclamation-triangle')
+                ->danger(),
+            null,
+        );
+    }
+
+    /**
      * Гість сплатив бронювання: плату за нього, попереднє замовлення або обидва (частина 2, п. 3.7).
      */
     public static function reservationPaid(Payment $payment): void

@@ -229,6 +229,29 @@ it('офлайн-оплата гасить неоплачений онлайн-�
         ->and($this->order->fresh()->amountDue())->toBe(0);
 });
 
+it('сповіщає менеджера про переплату, коли онлайн-оплата збіглася з офлайн', function () {
+    $payment = app(StartPayment::class)->handle($this->order);
+
+    // Запис напряму, без RecordOfflinePayment: так виглядає випадок, коли рахунок у банку погасити не встигли
+    $this->order->payments()->create([
+        'method' => PaymentMethod::Cash,
+        'amount' => 40000,
+        'status' => PaymentStatus::Success,
+        'paid_at' => now(),
+        'recorded_by' => $this->waiter->id,
+    ]);
+
+    webhook($payment, PaymentStatus::Success);
+
+    $titles = $this->manager->notifications()->get()->map(fn ($notification) => $notification->data['title']);
+
+    expect($this->order->fresh()->paid_total)->toBe(80000)
+        ->and($titles)->toHaveCount(2)
+        ->and($titles->contains(fn (string $title) => str_contains($title, 'Столик №7: переплата 400')))->toBeTrue()
+        // Офіціантові переплату не показуємо: повертати кошти він не може
+        ->and($this->waiter->notifications()->count())->toBe(1);
+});
+
 it('повертає кошти разом із чайовими й відновлює суму до сплати', function () {
     $payment = app(StartPayment::class)->handle($this->order, 4000);
     webhook($payment, PaymentStatus::Success);
