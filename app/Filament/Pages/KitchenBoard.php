@@ -71,7 +71,7 @@ class KitchenBoard extends Page
                 $card = [
                     'item' => $item,
                     'table' => $first->order->table->number,
-                    'minutes' => (int) $item->created_at->diffInMinutes(now()),
+                    'waited' => self::waitLabel((int) $item->created_at->diffInMinutes(now())),
                     'startAt' => $startAt,
                 ];
 
@@ -105,6 +105,31 @@ class KitchenBoard extends Page
         $longest = (int) $items->max(fn (OrderItem $item) => $item->dish->cook_time_minutes ?? 0);
 
         return $order->serve_at->subMinutes($longest);
+    }
+
+    /**
+     * Скільки позиція чекає: хвилини читаються з першого погляду лише до години,
+     * далі «4356 хв» нічого не каже — показуємо години, а потім дні.
+     */
+    private static function waitLabel(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return "{$minutes} хв тому";
+        }
+
+        $hours = intdiv($minutes, 60);
+
+        if ($hours < 24) {
+            $rest = $minutes % 60;
+
+            if ($rest === 0) {
+                return "{$hours} год тому";
+            }
+
+            return "{$hours} год {$rest} хв тому";
+        }
+
+        return intdiv($hours, 24).' дн тому';
     }
 
     private function change(int $itemId, OrderItemStatus $status, ChangeOrderItemStatus $changeStatus): void

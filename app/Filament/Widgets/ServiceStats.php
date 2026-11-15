@@ -12,10 +12,15 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
  * Що відбувається в залі просто зараз: бронювання на сьогодні й зайнятість. Бачать усі, хто працює із залом.
+ * Власник і менеджер бачать ще й частку неявок (частина 2, п. 7.8).
  */
 class ServiceStats extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
+
+    // Запити віджета легкі, тож він малюється разом зі сторінкою: відкладене завантаження
+    // показувало порожні заглушки, доки п'ять віджетів по черзі ходили на сервер
+    protected static bool $isLazy = false;
 
     protected ?string $pollingInterval = '30s';
 
@@ -41,7 +46,7 @@ class ServiceStats extends StatsOverviewWidget
             $nextLabel = 'Найближче о '.LocalTime::timeLabel($next->starts_at).', столик №'.$next->table->number;
         }
 
-        return [
+        $stats = [
             Stat::make('Бронювання на сьогодні', $reservations->count())
                 ->description($nextLabel),
             Stat::make('Гостей очікується', (int) $reservations->sum('guests_count'))
@@ -49,5 +54,30 @@ class ServiceStats extends StatsOverviewWidget
             Stat::make('Зайнятість залу', $occupancy['percent'].' %')
                 ->description("Зайнято столиків: {$occupancy['busy']} із {$occupancy['total']}"),
         ];
+
+        if (self::isManagement()) {
+            $noShows = DashboardReport::noShowRate(RevenueStats::MONTH);
+
+            $stats[] = Stat::make('Частка неявок за 30 днів', number_format($noShows['percent'], 1, ',', ' ').' %')
+                ->description("Не прийшли: {$noShows['no_shows']} із {$noShows['total']} бронювань");
+        }
+
+        return $stats;
+    }
+
+    protected function getColumns(): int|array
+    {
+        if (self::isManagement()) {
+            return 4;
+        }
+
+        return 3;
+    }
+
+    private static function isManagement(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->isManagement();
     }
 }

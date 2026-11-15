@@ -9,7 +9,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -37,11 +37,32 @@ class AdminPanelProvider extends PanelProvider
             // Вужча за типові 20rem: більше місця таблицям, щоб вони вміщалися без горизонтального прокручування
             ->sidebarWidth('17rem')
             ->colors([
-                'primary' => Color::hex('#1D4ED8'),
+                // Шкала задана вручну: Color::hex() лише бере відтінок і будує бліду шкалу, на якій кнопки
+                // виходили блакитними з темним текстом. Фірмовий #1D4ED8 стоїть на 600 — саме цей
+                // ступінь Filament бере для тла кнопок, позначок і посилань в обох темах
+                'primary' => [
+                    50 => '#eff6ff',
+                    100 => '#dbeafe',
+                    200 => '#bfdbfe',
+                    300 => '#93c5fd',
+                    400 => '#60a5fa',
+                    500 => '#2563eb',
+                    600 => '#1d4ed8',
+                    700 => '#1e40af',
+                    800 => '#1e3a8a',
+                    900 => '#1a3070',
+                    950 => '#172554',
+                ],
             ])
             // Оформлення навігації й темно-синя темна тема; після стилів Filament, щоб їх перекривати
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.theme'))
             // Дзвіночок зі сповіщеннями про нові й скасовані бронювання (частина 2, п. 3.7)
+            // Типовий напис порожньої таблиці складається з назви розділу («Не знайдено Платежі») і не узгоджується
+            ->bootUsing(function (): void {
+                Table::configureUsing(fn (Table $table) => $table
+                    ->emptyStateHeading('Тут поки нічого немає')
+                    ->emptyStateDescription('Якщо ввімкнено пошук, фільтр чи вкладку — спробуйте їх змінити.'));
+            })
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
             ->navigationGroups([

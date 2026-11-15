@@ -14,6 +14,7 @@ use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -148,33 +149,44 @@ class OrderResource extends Resource
                 Section::make('Позиції')
                     ->schema([
                         RepeatableEntry::make('items')
+                            ->label('Позиції')
                             ->hiddenLabel()
-                            ->columns(4)
+                            // Таблицею, а не картками: підписи колонок стоять один раз, а не над кожною позицією
+                            ->table([
+                                TableColumn::make('Страва'),
+                                TableColumn::make('Кількість'),
+                                TableColumn::make('Сума'),
+                                TableColumn::make('Статус'),
+                            ])
                             ->schema([
-                                TextEntry::make('name')->label('Страва')->weight('medium'),
-                                TextEntry::make('quantity')->label('Кількість'),
+                                TextEntry::make('name')->weight('medium'),
+                                TextEntry::make('quantity'),
                                 TextEntry::make('total')
-                                    ->label('Сума')
                                     ->state(fn (OrderItem $record) => Money::format($record->total(), 'uk')),
-                                TextEntry::make('status')->label('Статус')->badge(),
+                                TextEntry::make('status')->badge(),
                             ]),
                     ]),
                 Section::make('Платежі')
                     ->schema([
                         RepeatableEntry::make('payments')
+                            ->label('Платежі')
                             ->hiddenLabel()
-                            ->columns(5)
                             ->placeholder('Платежів ще не було')
+                            ->table([
+                                TableColumn::make('Створено'),
+                                TableColumn::make('Спосіб'),
+                                TableColumn::make('Сума'),
+                                TableColumn::make('Чайові'),
+                                TableColumn::make('Статус'),
+                            ])
                             ->schema([
-                                TextEntry::make('created_at')->label('Створено')->dateTime('d.m.Y H:i', LocalTime::zone()),
-                                TextEntry::make('method')->label('Спосіб'),
+                                TextEntry::make('created_at')->dateTime('d.m.Y H:i', LocalTime::zone()),
+                                TextEntry::make('method'),
                                 TextEntry::make('amount')
-                                    ->label('Сума')
                                     ->formatStateUsing(fn (int $state) => Money::format($state, 'uk')),
                                 TextEntry::make('tip_amount')
-                                    ->label('Чайові')
                                     ->formatStateUsing(fn (int $state) => Money::format($state, 'uk')),
-                                TextEntry::make('status')->label('Статус')->badge(),
+                                TextEntry::make('status')->badge(),
                             ]),
                     ]),
             ]);

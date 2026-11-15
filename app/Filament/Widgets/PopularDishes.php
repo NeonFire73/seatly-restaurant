@@ -10,6 +10,9 @@ class PopularDishes extends Widget
 {
     protected static ?int $sort = 4;
 
+    // Див. коментар у ServiceStats
+    protected static bool $isLazy = false;
+
     protected string $view = 'filament.widgets.popular-dishes';
 
     public static function canView(): bool

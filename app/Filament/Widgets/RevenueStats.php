@@ -9,7 +9,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
- * Гроші й неявки (частина 2, п. 7.8) — лише власникові й менеджерові.
+ * Гроші (частина 2, п. 7.8) — лише власникові й менеджерові. Частку неявок показує ServiceStats.
  */
 class RevenueStats extends StatsOverviewWidget
 {
@@ -18,9 +18,13 @@ class RevenueStats extends StatsOverviewWidget
 
     protected static ?int $sort = 2;
 
+    // Див. коментар у ServiceStats
+    protected static bool $isLazy = false;
+
     protected ?string $pollingInterval = '60s';
 
-    protected int|array|null $columns = 3;
+    // Чотири картки в ряд, як і в ServiceStats над ними: обидва ряди мають однакову сітку без порожніх місць
+    protected int|array|null $columns = 4;
 
     public static function canView(): bool
     {
@@ -34,8 +38,6 @@ class RevenueStats extends StatsOverviewWidget
      */
     protected function getStats(): array
     {
-        $noShows = DashboardReport::noShowRate(self::MONTH);
-
         return [
             Stat::make('Виторг за сьогодні', Money::format(DashboardReport::revenue(1), 'uk'))
                 ->description('без чайових'),
@@ -45,8 +47,6 @@ class RevenueStats extends StatsOverviewWidget
                 ->description('без чайових'),
             Stat::make('Чайові за 30 днів', Money::format(DashboardReport::tips(self::MONTH), 'uk'))
                 ->description('з онлайн-платежів'),
-            Stat::make('Частка неявок за 30 днів', number_format($noShows['percent'], 1, ',', ' ').' %')
-                ->description("Не прийшли: {$noShows['no_shows']} із {$noShows['total']} бронювань"),
         ];
     }
 }

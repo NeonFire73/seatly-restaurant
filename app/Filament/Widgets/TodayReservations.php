@@ -17,6 +17,9 @@ class TodayReservations extends Widget
 
     protected static ?int $sort = 5;
 
+    // Див. коментар у ServiceStats
+    protected static bool $isLazy = false;
+
     protected int|string|array $columnSpan = 'full';
 
     protected string $view = 'filament.widgets.today-reservations';

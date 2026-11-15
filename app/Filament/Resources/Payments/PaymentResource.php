@@ -15,6 +15,7 @@ use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -182,18 +183,23 @@ class PaymentResource extends Resource
                     ->visible(fn (Payment $record) => $record->provider_invoice_id !== null)
                     ->schema([
                         RepeatableEntry::make('webhookLogs')
+                            ->label('Вебхуки')
                             ->hiddenLabel()
-                            ->columns(4)
                             ->placeholder('Вебхуків за цим платежем не було')
+                            ->table([
+                                TableColumn::make('Отримано'),
+                                TableColumn::make('Статус у провайдера'),
+                                TableColumn::make('Підпис'),
+                                TableColumn::make('Помилка'),
+                            ])
                             ->schema([
-                                TextEntry::make('created_at')->label('Отримано')->dateTime('d.m.Y H:i:s', LocalTime::zone()),
-                                TextEntry::make('payload.status')->label('Статус у провайдера')->placeholder('—'),
+                                TextEntry::make('created_at')->dateTime('d.m.Y H:i:s', LocalTime::zone()),
+                                TextEntry::make('payload.status')->placeholder('—'),
                                 TextEntry::make('signature_valid')
-                                    ->label('Підпис')
                                     ->badge()
                                     ->state(fn (PaymentWebhookLog $record) => self::signatureLabel($record))
                                     ->color(fn (PaymentWebhookLog $record) => self::signatureColor($record)),
-                                TextEntry::make('error')->label('Помилка')->placeholder('немає'),
+                                TextEntry::make('error')->placeholder('немає'),
                             ]),
                     ]),
             ]);

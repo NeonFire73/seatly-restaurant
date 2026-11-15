@@ -39,7 +39,7 @@
                     <article wire:key="now-{{ $item->id }}" @class(['kb-card', 'kb-cooking' => $item->status === OrderItemStatus::Cooking])>
                         <div class="kb-meta">
                             <span>Столик №{{ $card['table'] }}</span>
-                            <span>{{ $card['minutes'] }} хв тому</span>
+                            <span>{{ $card['waited'] }}</span>
                         </div>
                         <p class="kb-dish">{{ $item->name }} × {{ $item->quantity }}</p>
                         @if ($item->comment)
