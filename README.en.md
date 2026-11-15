@@ -317,6 +317,18 @@ php artisan seatly:install --fresh
 
 Reinstalls from scratch with the same steps as `composer run setup`.
 
+```bash
+php artisan db:seed --class=DishPhotoSeeder
+```
+
+Adds the demo photos to dishes that have none yet; photos you uploaded yourself are left alone.
+
+### Before going live
+
+In `.env` set `APP_ENV=production`, `APP_DEBUG=false`, an `APP_URL` starting with `https://` and your own `DEMO_PASSWORD` (or delete the demo users). In production the site builds every URL with `https`, marks the session cookie as `Secure`, adds the HSTS header and requires stronger staff passwords. The security headers (`X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy` and others) are always sent.
+
+If the site sits behind a reverse proxy (nginx, Cloudflare, a tunnel), list it in `TRUSTED_PROXIES` — otherwise the site sees the proxy's address instead of the guest's, and rate limits are shared by everyone. With `PAYMENT_GATEWAY=fake` anyone can "pay" a bill with a button on the stand-in page, so a real venue needs `monobank`.
+
 ## 13. How the project is organised
 
 | Directory | Contents |
@@ -340,4 +352,8 @@ The most interesting parts are covered in the [engineering notes](guide/README.m
 
 ## 14. Credits and licence
 
-The code is released under the MIT licence. The restaurant's name, menu and texts are fictional. There are no photographs in the repository: the site blocks work without images, and you can upload your own in the admin panel under site content.
+**The code** is released under the MIT licence. The restaurant's name, menu and texts are fictional.
+
+**The dish photos** are not covered by the MIT licence. They are 39 pictures from Wikimedia Commons, each under its own free licence (CC0, public domain, CC BY or CC BY-SA). They live in `database/seeders/images/dishes`, and the authors, licences and links to the originals are listed in [database/seeders/images/CREDITS.md](database/seeders/images/CREDITS.md). If you reuse the pictures in your own project, keep that file: the CC BY and CC BY-SA licences require attribution.
+
+**There are no other photographs** in the repository. The hero, the "About" block and the gallery are shown without images until the owner uploads their own in the admin panel under site content. Any dish photo can be replaced the same way, under Menu → Dishes.

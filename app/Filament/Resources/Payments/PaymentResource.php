@@ -83,7 +83,7 @@ class PaymentResource extends Resource
                     ->formatStateUsing(fn (int $state) => Money::format($state, 'uk'))
                     ->alignEnd(),
                 TextColumn::make('booking_fee_amount')
-                    ->label('Плата за бронювання')
+                    ->label('За бронювання')
                     ->formatStateUsing(fn (int $state) => Money::format($state, 'uk'))
                     ->alignEnd()
                     ->toggleable(),
@@ -111,7 +111,7 @@ class PaymentResource extends Resource
                     ->options(PaymentMethod::class),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
             ]);
     }
 

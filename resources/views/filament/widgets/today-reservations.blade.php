@@ -8,7 +8,7 @@
     <x-filament::section heading="Бронювання на сьогодні">
         <style>
             .td { --td-line: #e5e7eb; --td-soft: #6b7280; overflow-x: auto; }
-            .dark .td { --td-line: #3f3f46; --td-soft: #a1a1aa; }
+            .dark .td { --td-line: var(--gray-700); --td-soft: var(--gray-400); }
             .td table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
             .td th, .td td { padding: 0.625rem 0.75rem; text-align: left; border-top: 1px solid var(--td-line); white-space: nowrap; }
             .td thead th { border-top: 0; font-size: 0.875rem; font-weight: 600; color: var(--td-soft); }

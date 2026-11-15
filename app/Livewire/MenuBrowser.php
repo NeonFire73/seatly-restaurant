@@ -108,7 +108,10 @@ class MenuBrowser extends Component
             return null;
         }
 
-        return Dish::with('category')->find($this->openDishId);
+        // Ідентифікатор приходить із браузера: страви вимкненої категорії на сайті не видно, тож і тут її немає
+        return Dish::with('category')
+            ->whereHas('category', fn (Builder $query) => $query->where('is_active', true))
+            ->find($this->openDishId);
     }
 
     public function render(): View

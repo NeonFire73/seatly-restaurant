@@ -7,7 +7,7 @@
 <div>
     <style>
         .sl-plan { --sl-bg: #f4f4f5; --sl-line: #d4d4d8; --sl-other: #ffffff; --sl-ink: #52525b; --sl-current: #1d4ed8; --sl-on: #ffffff; }
-        .dark .sl-plan { --sl-bg: #18181b; --sl-line: #52525b; --sl-other: #27272a; --sl-ink: #d4d4d8; --sl-current: #60a5fa; --sl-on: #0a0a0a; }
+        .dark .sl-plan { --sl-bg: var(--gray-900); --sl-line: var(--gray-600); --sl-other: var(--gray-800); --sl-ink: var(--gray-300); --sl-current: #60a5fa; --sl-on: #0a0a0a; }
         .sl-plan { border: 1px solid var(--sl-line); border-radius: 0.75rem; overflow-x: auto; background: var(--sl-bg); }
         .sl-plan svg { display: block; width: 100%; min-width: 32rem; max-height: 32rem; }
         .sl-plan .sl-other { fill: var(--sl-other); stroke: var(--sl-line); stroke-width: 3; }

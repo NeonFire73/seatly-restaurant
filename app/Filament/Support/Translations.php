@@ -46,11 +46,13 @@ final class Translations
     public static function search(Builder $query, string $column, string $search): Builder
     {
         $grammar = $query->getQuery()->getGrammar();
-        $needle = '%'.mb_strtolower($search).'%';
+        // % і _ у запиті гостя — звичайні символи, а не шаблони LIKE. Символ екранування задано явно:
+        // типовий у MySQL — зворотна скісна риска, а в SQLite (тести) типового немає взагалі
+        $needle = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%';
 
         return $query->where(function (Builder $query) use ($grammar, $column, $needle): void {
             foreach (array_keys(self::locales()) as $locale) {
-                $query->orWhereRaw('LOWER('.$grammar->wrap("{$column}->{$locale}").') LIKE ?', [$needle]);
+                $query->orWhereRaw('LOWER('.$grammar->wrap("{$column}->{$locale}").") LIKE ? ESCAPE '!'", [$needle]);
             }
         });
     }

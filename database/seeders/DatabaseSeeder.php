@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             HallSeeder::class,
             MenuSeeder::class,
+            DishPhotoSeeder::class,
             WorkingHourSeeder::class,
             ContentSeeder::class,
             // Після залів і годин роботи: бронювання ставляться на столики в робочі дні

@@ -51,6 +51,10 @@ class BookingWizard extends Component
 
     public const STEPS = ['when', 'table', 'contacts', 'preorder', 'confirm'];
 
+    // Скільки разів за десять хвилин з однієї адреси можна утримати столик. Гостеві, що перебирає столики,
+    // цього вистачає, а скрипт із новою сесією на кожен запит не «займе» весь зал
+    private const HOLDS_PER_TEN_MINUTES = 40;
+
     #[Session]
     public int $step = 1;
 
@@ -580,6 +584,16 @@ class BookingWizard extends Component
         if ($start === null || ($this->tableStates[$tableId] ?? null) !== AvailabilityService::STATE_FREE) {
             return false;
         }
+
+        $limiterKey = 'booking-hold:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($limiterKey, self::HOLDS_PER_TEN_MINUTES)) {
+            $this->notice = __('booking.errors.too_many');
+
+            return false;
+        }
+
+        RateLimiter::hit($limiterKey, 600);
 
         $expiresAt = app(TableHold::class)->put($this->holdOwner, $tableId, $start, $this->availability()->endsAt($start));
 

@@ -10,6 +10,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -33,9 +34,13 @@ class AdminPanelProvider extends PanelProvider
                 AppAuthentication::make()->recoverable(),
             ])
             ->brandName('Seatly')
+            // Вужча за типові 20rem: більше місця таблицям, щоб вони вміщалися без горизонтального прокручування
+            ->sidebarWidth('17rem')
             ->colors([
                 'primary' => Color::hex('#1D4ED8'),
             ])
+            // Оформлення навігації й темно-синя темна тема; після стилів Filament, щоб їх перекривати
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.theme'))
             // Дзвіночок зі сповіщеннями про нові й скасовані бронювання (частина 2, п. 3.7)
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
