@@ -26,9 +26,7 @@ beforeEach(function () {
 
     // Майстер, доведений до кроку попереднього замовлення; час візиту — завтра о 18:00
     $this->atPreorder = fn (string $time = '18:00', string $date = '2026-11-17') => Livewire::test(BookingWizard::class)
-        ->call('selectDate', $date)
-        ->call('selectTime', $time)
-        ->call('chooseTable')
+        ->call('chooseTable', 2, $date, $time)
         ->call('selectTable', $this->table->id)
         ->call('enterContacts')
         ->set('name', 'Оксана Гриценко')

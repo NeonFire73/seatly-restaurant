@@ -89,9 +89,10 @@ class AvailabilityService
 
         $earliest = $now->addMinutes(BookingSettings::minLead());
         $latest = $closes->subMinutes(BookingSettings::lastSlotBeforeClose());
+        $step = BookingSettings::slotStep();
         $slots = [];
 
-        for ($slot = $opens; $slot->lte($latest); $slot = $slot->addMinutes(BookingSettings::slotStep())) {
+        for ($slot = $opens; $slot->lte($latest); $slot = $slot->addMinutes($step)) {
             if ($slot->gte($earliest)) {
                 $slots[] = $slot;
             }
@@ -123,31 +124,114 @@ class AvailabilityService
      */
     public function slots(CarbonInterface $date, int $guests, ?string $holdOwner = null): array
     {
-        $times = $this->slotTimes($date);
-
-        if ($times === []) {
-            return [];
-        }
-
-        $tables = $this->bookableTables()->filter(fn (DiningTable $table) => $this->fits($table, $guests));
-        $reservations = $this->liveReservations($tables->modelKeys(), $times[0], $this->endsAt(end($times)));
+        $day = LocalTime::of($date)->startOfDay();
         $slots = [];
 
-        foreach ($times as $start) {
-            $end = $this->endsAt($start);
-            $available = false;
-
-            foreach ($tables as $table) {
-                if ($this->isFreeAmong($reservations, $table->id, $start, $end) && ! $this->holds->isHeld($table->id, $start, $end, $holdOwner)) {
-                    $available = true;
-                    break;
-                }
-            }
-
-            $slots[] = ['time' => $start->format('H:i'), 'available' => $available];
+        foreach ($this->slotsForGuests($day, $day, $holdOwner)[$day->format('Y-m-d')] ?? [] as [$time, $fits]) {
+            $slots[] = ['time' => $time, 'available' => ($fits[$guests - 1] ?? '0') === '1'];
         }
 
         return $slots;
+    }
+
+    /**
+     * Слоти на кожну дату проміжку одразу для будь-якої кількості гостей — перший крок майстра бронювання
+     * отримує їх один раз і далі перемикає гостей, дату й час у браузері без запитів.
+     *
+     * Для кожного слоту — рядок із «1» і «0»: символ на позиції N−1 каже, чи є вільний столик для N гостей.
+     * Дат без слотів (вихідний, усе вже минуло, за горизонтом) у результаті немає.
+     *
+     * @return array<string, list<array{0: string, 1: string}>> дата «2026-11-17» → [час «18:00», рядок доступності]
+     */
+    public function slotsForGuests(CarbonInterface $from, CarbonInterface $to, ?string $holdOwner = null): array
+    {
+        $days = [];
+        $last = LocalTime::of($to)->startOfDay();
+
+        for ($day = LocalTime::of($from)->startOfDay(); $day->lte($last); $day = $day->addDay()) {
+            $times = $this->slotTimes($day);
+
+            if ($times !== []) {
+                $days[$day->format('Y-m-d')] = $times;
+            }
+        }
+
+        if ($days === []) {
+            return [];
+        }
+
+        $tables = $this->bookableTables();
+        $maxSeats = (int) $tables->max('seats');
+        $buffer = BookingSettings::buffer() * 60;
+        $duration = BookingSettings::duration() * 60;
+        $lastTimes = end($days);
+        $rangeStart = reset($days)[0];
+        $rangeEnd = $this->endsAt(end($lastTimes));
+
+        // Далі йде перебір «день × слот × столик» — тисячі кроків, тож усередині лише числа: бронювання
+        // (один запит на весь проміжок) і чужі утримання розкладено за столиками як пари міток часу,
+        // а параметри бронювання прочитано один раз
+        $busy = $this->holds->intervals($holdOwner);
+
+        foreach ($this->liveReservations($tables->modelKeys(), $rangeStart, $rangeEnd) as $reservation) {
+            $busy[$reservation->table_id][] = [
+                $reservation->starts_at->getTimestamp() - $buffer,
+                $reservation->ends_at->getTimestamp() + $buffer,
+            ];
+        }
+
+        $seats = [];
+
+        foreach ($tables as $table) {
+            $seats[$table->id] = [max(1, $table->min_guests), $table->seats];
+        }
+
+        $result = [];
+
+        foreach ($days as $date => $times) {
+            $closes = $this->dayWindow($times[0])[1] ?? null;
+            $dayStart = $times[0]->getTimestamp();
+            $dayEnd = $this->endsAt(end($times))->getTimestamp();
+            $dayBusy = [];
+
+            foreach ($busy as $tableId => $intervals) {
+                $dayBusy[$tableId] = array_filter($intervals, fn (array $interval) => $interval[0] < $dayEnd && $interval[1] > $dayStart);
+            }
+
+            foreach ($times as $start) {
+                $startTs = $start->getTimestamp();
+
+                // Те саме, що endsAt(): типова тривалість, але не пізніше закриття
+                if ($closes !== null && $startTs < $closes->getTimestamp()) {
+                    $endTs = min($startTs + $duration, $closes->getTimestamp());
+                } else {
+                    $endTs = $this->endsAt($start)->getTimestamp();
+                }
+
+                $fits = str_repeat('0', $maxSeats);
+
+                foreach ($seats as $tableId => [$minGuests, $maxGuests]) {
+                    $free = true;
+
+                    foreach ($dayBusy[$tableId] ?? [] as [$busyFrom, $busyTo]) {
+                        if ($busyFrom < $endTs && $busyTo > $startTs) {
+                            $free = false;
+                            break;
+                        }
+                    }
+
+                    if ($free) {
+                        for ($guests = $minGuests; $guests <= $maxGuests; $guests++) {
+                            $fits[$guests - 1] = '1';
+                        }
+                    }
+                }
+
+                $result[$date][] = [$start->format('H:i'), $fits];
+            }
+        }
+
+        return $result;
     }
 
     /**

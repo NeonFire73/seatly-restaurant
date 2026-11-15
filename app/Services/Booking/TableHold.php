@@ -73,6 +73,27 @@ final class TableHold
     }
 
     /**
+     * Чужі утримання за столиками — пари міток часу [початок, кінець], уже розширені на перерву між
+     * бронюваннями. Для розрахунку слотів на багато днів одразу: питати isHeld() про кожну пару
+     * «слот × столик» там задорого.
+     *
+     * @return array<int, list<array{0: int, 1: int}>>
+     */
+    public function intervals(?string $exceptOwner = null): array
+    {
+        $buffer = BookingSettings::buffer() * 60;
+        $intervals = [];
+
+        foreach ($this->all() as $hold) {
+            if ($hold['owner'] !== $exceptOwner) {
+                $intervals[$hold['table_id']][] = [$hold['starts'] - $buffer, $hold['ends'] + $buffer];
+            }
+        }
+
+        return $intervals;
+    }
+
+    /**
      * Чинне утримання гостя або null, якщо воно вже закінчилося.
      *
      * @return array{owner: string, table_id: int, starts: int, ends: int, expires: int}|null

@@ -2,12 +2,20 @@
     use App\Services\Booking\AvailabilityService;
     use App\Support\LocalTime;
     use App\Support\Money;
-    use Illuminate\Support\Str;
 
     $stepLabels = array_map(fn (string $key) => __('booking.steps.'.$key), \App\Livewire\BookingWizard::STEPS);
     $startsAt = $this->startsAt();
     $done = $this->doneReservation;
     $fee = $this->fee();
+
+    // Місяць, який календар показує одразу: з обраною датою, інакше поточний
+    $shownMonth = 0;
+
+    foreach ($when['months'] ?? [] as $index => $calendarMonth) {
+        if ($date !== null && str_starts_with($date, $calendarMonth['key'])) {
+            $shownMonth = $index;
+        }
+    }
 @endphp
 
 {{-- Після переходу між кроками сторінка прокручується до початку майстра: кнопка «Далі» внизу, а новий крок починається вгорі --}}
@@ -73,10 +81,12 @@
         </div>
 
         {{-- Таймер утримання столика --}}
-        @if ($holdExpiresAt !== null && $step >= 2)
+        @if ($step >= 2)
+            {{-- Після вдалого вибору столика сторінка не перемальовується, тож таймер сам стежить за $wire.holdExpiresAt --}}
             <p
-                wire:key="hold-{{ $holdExpiresAt }}"
-                x-data="holdTimer({{ $holdExpiresAt }})"
+                x-data="holdTimer"
+                x-show="label !== ''"
+                @style(['display: none' => $holdExpiresAt === null])
                 class="mt-4 flex items-center gap-2 text-sm text-ink-soft"
             >
                 <x-site.icon name="clock" class="size-4" />
@@ -86,8 +96,16 @@
 
         <div class="mt-6" wire:key="step-{{ $step }}">
             @if ($step === 1)
-                {{-- Крок 1: гості, дата, час --}}
-                <div class="space-y-8">
+                {{-- Крок 1: гості, дата, час. Усе перемикається в браузері без запитів (bookingWhen в app.js): сервер
+                     один раз віддає слоти на кожну дату для будь-якої кількості гостей і перевіряє вибір на «Далі».
+                     Блок належить браузеру (wire:ignore); свіжі дані сервер передає, змінюючи ключ — тоді блок
+                     створюється заново. --}}
+                <div
+                    class="space-y-8"
+                    wire:key="when-{{ md5(json_encode($when)) }}"
+                    wire:ignore
+                    x-data="bookingWhen(@js($when))"
+                >
                     {{-- Про плату гість дізнається одразу, а не наприкінці (частина 1, п. 5.3) --}}
                     @if ($fee > 0)
                         <p class="flex items-start gap-3 rounded-card bg-muted p-4 text-sm">
@@ -99,128 +117,105 @@
                     <section aria-labelledby="guests-title">
                         <h2 id="guests-title" class="text-lg font-semibold">{{ __('booking.when.guests') }}</h2>
                         <div class="mt-3 flex items-center gap-4">
-                            <button type="button" wire:click="decrementGuests" @disabled($guests <= 1) class="inline-flex size-12 items-center justify-center rounded-full border border-ink transition-colors hover:bg-ink hover:text-surface disabled:pointer-events-none disabled:opacity-30">
+                            <button type="button" x-on:click="setGuests(guests - 1)" x-bind:disabled="guests <= 1" @disabled($guests <= 1) class="inline-flex size-12 items-center justify-center rounded-full border border-ink transition-colors hover:bg-ink hover:text-surface disabled:pointer-events-none disabled:opacity-30">
                                 <x-site.icon name="minus" />
                                 <span class="sr-only">{{ __('booking.when.fewer') }}</span>
                             </button>
-                            <output class="w-10 text-center text-3xl font-bold tabular-nums" aria-live="polite" aria-labelledby="guests-title">{{ $guests }}</output>
-                            <button type="button" wire:click="incrementGuests" @disabled($guests >= $this->maxGuests()) class="inline-flex size-12 items-center justify-center rounded-full border border-ink transition-colors hover:bg-ink hover:text-surface disabled:pointer-events-none disabled:opacity-30">
+                            <output class="w-10 text-center text-3xl font-bold tabular-nums" aria-live="polite" aria-labelledby="guests-title" x-text="guests">{{ $guests }}</output>
+                            <button type="button" x-on:click="setGuests(guests + 1)" x-bind:disabled="guests >= maxGuests" @disabled($guests >= $when['maxGuests']) class="inline-flex size-12 items-center justify-center rounded-full border border-ink transition-colors hover:bg-ink hover:text-surface disabled:pointer-events-none disabled:opacity-30">
                                 <x-site.icon name="plus" />
                                 <span class="sr-only">{{ __('booking.when.more') }}</span>
                             </button>
                         </div>
-                        @if ($guests >= $this->maxGuests())
-                            <p class="mt-3 text-sm text-ink-soft">{{ __('booking.when.big_party', ['count' => $this->maxGuests()]) }}</p>
-                        @endif
+                        <p class="mt-3 text-sm text-ink-soft" x-show="guests >= maxGuests" @style(['display: none' => $guests < $when['maxGuests']])>{{ __('booking.when.big_party', ['count' => $when['maxGuests']]) }}</p>
                     </section>
 
                     <section aria-labelledby="date-title">
                         <h2 id="date-title" class="text-lg font-semibold">{{ __('booking.when.date') }}</h2>
 
-                        {{-- Блочна форма директиви: однорядкову Blade склеює з наступним закриттям блоку php нижче у файлі --}}
-                        @php
-                            $monthStart = LocalTime::parse($month.'-01');
-                        @endphp
                         <div class="mt-3 max-w-md rounded-card p-4 ring-1 ring-line">
                             <div class="flex items-center justify-between">
-                                <button type="button" wire:click="previousMonth" @disabled(! $this->canGoToPreviousMonth()) class="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
+                                <button type="button" x-on:click="monthIndex--" x-bind:disabled="monthIndex <= 0" class="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
                                     <x-site.icon name="chevron-left" />
                                     <span class="sr-only">{{ __('booking.when.prev_month') }}</span>
                                 </button>
-                                <p class="font-semibold" aria-live="polite">{{ Str::ucfirst($monthStart->locale(app()->getLocale())->isoFormat('MMMM YYYY')) }}</p>
-                                <button type="button" wire:click="nextMonth" @disabled(! $this->canGoToNextMonth()) class="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
+                                <p class="font-semibold" aria-live="polite" x-text="months[monthIndex].label">{{ $when['months'][$shownMonth]['label'] }}</p>
+                                <button type="button" x-on:click="monthIndex++" x-bind:disabled="monthIndex >= months.length - 1" class="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
                                     <x-site.icon name="chevron-right" />
                                     <span class="sr-only">{{ __('booking.when.next_month') }}</span>
                                 </button>
                             </div>
 
                             <div class="mt-2 grid grid-cols-7 text-center text-xs text-ink-soft" aria-hidden="true">
-                                @foreach ($this->calendar[0] as $weekday)
-                                    <span class="py-2">{{ LocalTime::parse($weekday['date'])->locale(app()->getLocale())->minDayName }}</span>
+                                @foreach (range(0, 6) as $weekday)
+                                    <span class="py-2">{{ LocalTime::now()->startOfWeek()->addDays($weekday)->locale(app()->getLocale())->minDayName }}</span>
                                 @endforeach
                             </div>
 
-                            <div class="grid grid-cols-7 gap-1" data-choice-group>
-                                @foreach ($this->calendar as $week)
-                                    @foreach ($week as $day)
-                                        @if ($day['inMonth'])
-                                            <button
-                                                type="button"
-                                                wire:key="day-{{ $day['date'] }}"
-                                                wire:click="selectDate('{{ $day['date'] }}')"
-                                                data-choice
-                                                @disabled(! $day['bookable'])
-                                                aria-label="{{ LocalTime::dateLabel(LocalTime::parse($day['date'])) }}"
-                                                aria-pressed="{{ json_encode($date === $day['date']) }}"
-                                                {{-- data-loading Livewire ставить на натиснутий елемент до відповіді сервера:
-                                                     вибір підсвічується одразу, а не після запиту (так само для часу, залу й столика) --}}
-                                                @class([
-                                                    'flex aspect-square min-h-11 items-center justify-center rounded-full text-sm font-medium transition-colors duration-150 data-loading:bg-brand data-loading:text-on-brand',
-                                                    'bg-brand text-on-brand switching:bg-transparent switching:text-ink' => $date === $day['date'],
-                                                    'hover:bg-muted' => $date !== $day['date'] && $day['bookable'],
-                                                    'text-ink-soft/40 line-through' => ! $day['bookable'],
-                                                    'ring-1 ring-ink' => $day['today'] && $date !== $day['date'],
-                                                ])
-                                            >{{ $day['day'] }}</button>
-                                        @else
-                                            <span></span>
-                                        @endif
+                            {{-- Усі місяці до горизонту бронювання вже на сторінці; стрілки лише показують потрібний --}}
+                            @foreach ($when['months'] as $index => $calendarMonth)
+                                <div class="grid grid-cols-7 gap-1" x-show="monthIndex === {{ $index }}" @style(['display: none' => $index !== $shownMonth])>
+                                    @foreach ($calendarMonth['days'] as $day)
+                                        <button
+                                            type="button"
+                                            x-on:click="pickDate('{{ $day['date'] }}')"
+                                            x-bind:aria-pressed="date === '{{ $day['date'] }}'"
+                                            aria-pressed="{{ json_encode($date === $day['date']) }}"
+                                            @disabled(! $day['bookable'])
+                                            aria-label="{{ $day['label'] }}"
+                                            @style(['grid-column-start: '.($calendarMonth['offset'] + 1) => $loop->first])
+                                            @class([
+                                                'flex aspect-square min-h-11 items-center justify-center rounded-full text-sm font-medium transition-colors duration-150',
+                                                'enabled:hover:bg-muted aria-pressed:bg-brand aria-pressed:text-on-brand enabled:aria-pressed:hover:bg-brand',
+                                                'disabled:text-ink-soft/40 disabled:line-through',
+                                                'not-aria-pressed:ring-1 not-aria-pressed:ring-ink' => $day['today'],
+                                            ])
+                                        >{{ $day['day'] }}</button>
                                     @endforeach
-                                @endforeach
-                            </div>
+                                </div>
+                            @endforeach
                         </div>
                     </section>
 
                     <section aria-labelledby="time-title">
                         <h2 id="time-title" class="text-lg font-semibold">{{ __('booking.when.time') }}</h2>
 
-                        @if ($date === null)
-                            <p class="mt-3 text-ink-soft">{{ __('booking.when.pick_date') }}</p>
-                        @elseif ($this->timeSlots === [])
-                            <p class="mt-3 text-ink-soft">{{ __('booking.when.no_slots') }}</p>
-                        @else
-                            <div class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" data-choice-group>
-                                @foreach ($this->timeSlots as $slot)
+                        <p class="mt-3 text-ink-soft" x-show="date === null" @style(['display: none' => $date !== null])>{{ __('booking.when.pick_date') }}</p>
+
+                        <div x-show="date !== null" @style(['display: none' => $date === null])>
+                            <div class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
+                                <template x-for="slot in daySlots" x-bind:key="date + slot.time">
                                     <button
                                         type="button"
-                                        wire:key="slot-{{ $slot['time'] }}"
-                                        wire:click="selectTime('{{ $slot['time'] }}')"
-                                        data-choice
-                                        @disabled(! $slot['available'])
-                                        aria-pressed="{{ json_encode($time === $slot['time']) }}"
-                                        @if (! $slot['available']) aria-label="{{ $slot['time'] }}, {{ __('booking.when.slot_taken') }}" @endif
-                                        @class([
-                                            'min-h-11 rounded-full border text-sm font-medium tabular-nums transition-colors duration-150 data-loading:border-brand data-loading:bg-brand data-loading:text-on-brand',
-                                            'border-brand bg-brand text-on-brand switching:border-line switching:bg-transparent switching:text-ink' => $time === $slot['time'],
-                                            'border-line hover:border-ink' => $time !== $slot['time'] && $slot['available'],
-                                            'border-line text-ink-soft/40 line-through' => ! $slot['available'],
-                                        ])
-                                    >{{ $slot['time'] }}</button>
-                                @endforeach
+                                        x-on:click="pickTime(slot.time)"
+                                        x-bind:disabled="! slot.free"
+                                        x-bind:aria-pressed="time === slot.time"
+                                        x-bind:aria-label="slot.free ? null : slot.time + ', {{ __('booking.when.slot_taken') }}'"
+                                        x-text="slot.time"
+                                        class="min-h-11 rounded-full border border-line text-sm font-medium tabular-nums transition-colors duration-150 enabled:hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand enabled:aria-pressed:hover:border-brand disabled:text-ink-soft/40 disabled:line-through"
+                                    ></button>
+                                </template>
                             </div>
                             <p class="mt-3 text-sm text-ink-soft">{{ __('booking.when.duration', ['hours' => $durationLabel]) }}</p>
-                        @endif
+                        </div>
                     </section>
 
                     <div class="flex justify-end border-t border-line pt-6">
-                        <x-button size="lg" wire:click="chooseTable" :disabled="$time === null" wire:loading.attr="disabled">
+                        <x-button size="lg" x-on:click="next()" x-bind:disabled="time === null || sending" :disabled="$time === null">
                             {{ __('booking.actions.next') }}
                             <x-site.icon name="arrow-right" class="size-5" />
                         </x-button>
                     </div>
                 </div>
             @elseif ($step === 2)
-                {{-- Крок 2: столик --}}
+                {{-- Крок 2: столик. Зал перемикається в браузері, столик підсвічується одразу після натискання,
+                     а утримання за гостем сервер ставить у тлі (tablePicker в app.js). --}}
                 @php
-                    $hall = $this->halls->firstWhere('id', $hallId) ?? $this->halls->first();
-                    $freeTables = collect();
-
-                    if ($hall) {
-                        $freeTables = $hall->tables->filter(fn ($table) => ($this->tableStates[$table->id] ?? null) === AvailabilityService::STATE_FREE);
-                    }
+                    $currentHall = $this->halls->firstWhere('id', $hallId) ?? $this->halls->first();
+                    $currentHallId = $currentHall?->id;
                 @endphp
 
-                <div class="space-y-6">
+                <div class="space-y-6" x-data="tablePicker(@js($tableId), @js($currentHallId))">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <h2 class="text-lg font-semibold">{{ __('booking.table.heading') }}</h2>
@@ -228,63 +223,67 @@
                                 {{ LocalTime::dateLabel($startsAt) }}, {{ $time }} · {{ __('booking.summary.guests') }}: {{ $guests }}
                             </p>
                         </div>
-                        <x-button variant="secondary" wire:click="autoSelect">{{ __('booking.table.auto') }}</x-button>
+                        <x-button variant="secondary" x-on:click="auto()">{{ __('booking.table.auto') }}</x-button>
                     </div>
 
                     @if ($this->halls->count() > 1)
-                        <div role="group" aria-label="{{ __('booking.table.halls') }}" class="flex flex-wrap gap-2" data-choice-group>
+                        <div role="group" aria-label="{{ __('booking.table.halls') }}" class="flex flex-wrap gap-2">
                             @foreach ($this->halls as $option)
                                 <button
                                     type="button"
-                                    wire:click="selectHall({{ $option->id }})"
-                                    data-choice
-                                    aria-pressed="{{ json_encode($hall && $option->id === $hall->id) }}"
-                                    class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface data-loading:border-ink data-loading:bg-ink data-loading:text-surface switching:border-line switching:bg-transparent switching:text-ink"
+                                    x-on:click="showHall({{ $option->id }})"
+                                    x-bind:aria-pressed="hall === {{ $option->id }}"
+                                    aria-pressed="{{ json_encode($option->id === $currentHallId) }}"
+                                    class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
                                 >{{ $option->name }}</button>
                             @endforeach
                         </div>
                     @endif
 
-                    @if ($hall)
-                        {{-- Схема й запасний список — одна група вибору: натискання в списку одразу знімає підсвітку й на схемі --}}
-                        <div class="space-y-6" data-choice-group>
-                        <x-booking.floor-plan :hall="$hall" :states="$this->tableStates" :selected="$tableId" wire:key="plan-{{ $hall->id }}" />
+                    {{-- Схеми всіх залів уже на сторінці; перемикач лише показує потрібну --}}
+                    @foreach ($this->halls as $hall)
+                        @php
+                            $freeTables = $hall->tables->filter(fn ($table) => ($this->tableStates[$table->id] ?? null) === AvailabilityService::STATE_FREE);
+                        @endphp
 
-                        <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-soft" aria-label="{{ __('booking.table.legend') }}">
-                            <li class="flex items-center gap-2"><span class="size-4 rounded border-2 border-ink bg-surface"></span>{{ __('booking.table.state.free') }}</li>
-                            <li class="flex items-center gap-2"><span class="size-4 rounded bg-brand"></span>{{ __('booking.table.state.selected') }}</li>
-                            <li class="flex items-center gap-2"><span class="size-4 rounded border-2 border-dashed border-ink-soft/50 bg-muted"></span>{{ __('booking.table.state.busy') }} / {{ __('booking.table.state.unfit') }}</li>
-                        </ul>
+                        <div class="space-y-6" wire:key="hall-{{ $hall->id }}" x-show="hall === {{ $hall->id }}" @style(['display: none' => $hall->id !== $currentHallId])>
+                            <x-booking.floor-plan :hall="$hall" :states="$this->tableStates" :selected="$tableId" />
 
-                        {{-- Запасний список: на малому екрані зручніший за схему --}}
-                        <section aria-labelledby="table-list-title">
-                            <h3 id="table-list-title" class="text-sm font-semibold">{{ __('booking.table.list') }}</h3>
-                            @if ($freeTables->isEmpty())
-                                <p class="mt-2 text-sm text-ink-soft">{{ __('booking.table.none') }}</p>
-                            @else
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    @foreach ($freeTables as $table)
-                                        <button
-                                            type="button"
-                                            wire:key="list-table-{{ $table->id }}"
-                                            wire:click="selectTable({{ $table->id }})"
-                                            data-choice
-                                            aria-pressed="{{ json_encode($tableId === $table->id) }}"
-                                            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand data-loading:border-brand data-loading:bg-brand data-loading:text-on-brand switching:border-line switching:bg-transparent switching:text-ink"
-                                        >
-                                            {{ __('booking.table.name', ['number' => $table->number]) }}
-                                            <span class="font-normal opacity-80">· {{ trans_choice('booking.table.seats', $table->seats) }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </section>
+                            <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-soft" aria-label="{{ __('booking.table.legend') }}">
+                                <li class="flex items-center gap-2"><span class="size-4 rounded border-2 border-ink bg-surface"></span>{{ __('booking.table.state.free') }}</li>
+                                <li class="flex items-center gap-2"><span class="size-4 rounded bg-brand"></span>{{ __('booking.table.state.selected') }}</li>
+                                <li class="flex items-center gap-2"><span class="size-4 rounded border-2 border-dashed border-ink-soft/50 bg-muted"></span>{{ __('booking.table.state.busy') }} / {{ __('booking.table.state.unfit') }}</li>
+                            </ul>
+
+                            {{-- Запасний список: на малому екрані зручніший за схему --}}
+                            <section aria-labelledby="table-list-title-{{ $hall->id }}">
+                                <h3 id="table-list-title-{{ $hall->id }}" class="text-sm font-semibold">{{ __('booking.table.list') }}</h3>
+                                @if ($freeTables->isEmpty())
+                                    <p class="mt-2 text-sm text-ink-soft">{{ __('booking.table.none') }}</p>
+                                @else
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        @foreach ($freeTables as $table)
+                                            <button
+                                                type="button"
+                                                wire:key="list-table-{{ $table->id }}"
+                                                x-on:click="pick({{ $table->id }})"
+                                                x-bind:aria-pressed="picked === {{ $table->id }}"
+                                                aria-pressed="{{ json_encode($tableId === $table->id) }}"
+                                                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
+                                            >
+                                                {{ __('booking.table.name', ['number' => $table->number]) }}
+                                                <span class="font-normal opacity-80">· {{ trans_choice('booking.table.seats', $table->seats) }}</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </section>
                         </div>
-                    @endif
+                    @endforeach
 
                     <div class="flex justify-between border-t border-line pt-6">
                         <x-button variant="secondary" size="lg" wire:click="back">{{ __('booking.actions.back') }}</x-button>
-                        <x-button size="lg" wire:click="enterContacts" :disabled="$tableId === null" wire:loading.attr="disabled">
+                        <x-button size="lg" wire:click="enterContacts" x-bind:disabled="picked === null" :disabled="$tableId === null">
                             {{ __('booking.actions.next') }}
                             <x-site.icon name="arrow-right" class="size-5" />
                         </x-button>
@@ -340,11 +339,10 @@
                     </div>
 
                     @if ($preorderAvailable)
-                        <div role="group" aria-label="{{ __('booking.preorder.heading') }}" class="grid gap-3 sm:grid-cols-2" data-choice-group>
+                        <div role="group" aria-label="{{ __('booking.preorder.heading') }}" class="grid gap-3 sm:grid-cols-2">
                             <button
                                 type="button"
                                 wire:click="choosePreorder(false)"
-                                data-choice
                                 aria-pressed="{{ json_encode(! $wantsPreorder) }}"
                                 class="rounded-card border border-line p-4 text-left transition-colors hover:border-ink aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand"
                             >
@@ -354,7 +352,6 @@
                             <button
                                 type="button"
                                 wire:click="choosePreorder(true)"
-                                data-choice
                                 aria-pressed="{{ json_encode($wantsPreorder) }}"
                                 class="rounded-card border border-line p-4 text-left transition-colors hover:border-ink aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand"
                             >

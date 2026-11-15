@@ -11,7 +11,9 @@
 @endphp
 
 {{-- Схема залу (частина 1, п. 5.3): столики за координатами з адмінки. Стан передається формою лінії
-     й текстом для програм читання з екрана, а не лише кольором. На телефоні схема прокручується вбік. --}}
+     й текстом для програм читання з екрана, а не лише кольором. На телефоні схема прокручується вбік.
+     Вибір веде Alpine-компонент довкола схеми (tablePicker в app.js: picked і pick()): обраний столик
+     позначає aria-pressed, тож підсвітка змінюється одразу після натискання, без відповіді сервера. --}}
 <div {{ $attributes->class('overflow-x-auto rounded-card ring-1 ring-line') }}>
     <svg
         viewBox="0 0 {{ $hall->plan_width }} {{ $hall->plan_height }}"
@@ -26,24 +28,15 @@
                 $isFree = $state === AvailabilityService::STATE_FREE;
                 $stateLabel = __('booking.table.state.'.$state);
 
-                if ($isSelected) {
-                    $stateLabel = __('booking.table.state.selected');
-                }
-
                 $cx = $table->x + $table->width / 2;
                 $cy = $table->y + $table->height / 2;
 
                 $shapeClass = 'fill-muted stroke-ink-soft/50 [stroke-dasharray:10_8]';
                 $textClass = 'fill-ink-soft';
 
-                if ($isSelected) {
-                    // group-switching: натиснуто інший столик — цей одразу виглядає вільним
-                    $shapeClass = 'fill-brand stroke-brand group-switching:fill-surface group-switching:stroke-ink group-focus-visible:stroke-brand-hover';
-                    $textClass = 'fill-on-brand group-switching:fill-ink';
-                } elseif ($isFree) {
-                    // group-data-loading: столик зафарбовується одразу після натискання, до відповіді сервера
-                    $shapeClass = 'fill-surface stroke-ink group-hover:fill-ink/5 group-data-loading:fill-brand group-data-loading:stroke-brand';
-                    $textClass = 'fill-ink group-data-loading:fill-on-brand';
+                if ($isFree || $isSelected) {
+                    $shapeClass = 'fill-surface stroke-ink group-hover:fill-ink/5 group-aria-pressed:fill-brand group-aria-pressed:stroke-brand group-aria-pressed:group-focus-visible:stroke-brand-hover';
+                    $textClass = 'fill-ink group-aria-pressed:fill-on-brand';
                 }
             @endphp
 
@@ -54,11 +47,11 @@
                 aria-label="{{ __('booking.table.aria', ['number' => $table->number, 'seats' => trans_choice('booking.table.seats', $table->seats), 'state' => $stateLabel]) }}"
                 @if ($isFree || $isSelected)
                     tabindex="0"
-                    data-choice
                     aria-pressed="{{ json_encode($isSelected) }}"
-                    wire:click="selectTable({{ $table->id }})"
-                    x-on:keydown.enter.prevent="$wire.selectTable({{ $table->id }})"
-                    x-on:keydown.space.prevent="$wire.selectTable({{ $table->id }})"
+                    x-bind:aria-pressed="picked === {{ $table->id }}"
+                    x-on:click="pick({{ $table->id }})"
+                    x-on:keydown.enter.prevent="pick({{ $table->id }})"
+                    x-on:keydown.space.prevent="pick({{ $table->id }})"
                     {{-- Рамка фокуса браузера на <g> — прямокутник по межах фігури, що стирчить з-під заокруглених кутів.
                          Натомість фокус із клавіатури показує товстіший контур самої фігури (group-focus-visible нижче). --}}
                     class="group cursor-pointer outline-none"
