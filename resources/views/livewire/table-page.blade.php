@@ -1,15 +1,27 @@
 @php
     use App\Enums\OrderItemStatus;
     use App\Services\Payments\TipSettings;
+    use App\Support\Live;
     use App\Support\Money;
 
     $table = $this->table;
     $order = $this->order;
-    $pollSeconds = (int) config('seatly.orders.bill_poll_seconds');
+
+    // Рахунок оновлюється за сигналом Reverb; без з'єднання — опитуванням, і лише поки гість дивиться на рахунок
+    $liveChannels = [];
+    $liveFallback = null;
+
+    if ($table !== null) {
+        $liveChannels[] = Live::tableChannel($table);
+    }
+
+    if ($tab === 'bill' || $paying) {
+        $liveFallback = (int) config('seatly.orders.bill_poll_seconds');
+    }
 @endphp
 
 {{-- Нижній відступ лишає місце під закріплену панель із сумою й кнопкою виклику --}}
-<div class="container-site max-w-2xl pb-32 pt-4">
+<div class="container-site max-w-2xl pb-32 pt-4" data-live="{{ json_encode(Live::pageConfig(public: $liveChannels, fallback: $liveFallback)) }}">
     @if ($table === null)
         {{-- Токен перевипустили, поки сторінка була відкрита --}}
         <div class="rounded-card bg-muted p-6 text-center">
@@ -34,7 +46,7 @@
 
         @if ($tab === 'bill')
             {{-- Опитування йде лише на вкладці рахунку: меню не змінюється щохвилини, а сторінка має лишатися легкою --}}
-            <section id="panel-bill" role="tabpanel" aria-labelledby="tab-bill" wire:poll.{{ $pollSeconds }}s class="mt-6">
+            <section id="panel-bill" role="tabpanel" aria-labelledby="tab-bill" class="mt-6">
                 @if ($order === null)
                     <div class="rounded-card bg-muted p-6 text-center">
                         <x-site.icon name="utensils" class="mx-auto size-10 text-ink-soft" />
@@ -191,8 +203,8 @@
                 $showWaiter = TipSettings::showWaiterName() && $order->waiter !== null;
             @endphp
 
-            {{-- Панель оплати знизу (частина 1, п. 5.6). Опитування тримає суму актуальною й тоді, коли відкрито вкладку меню --}}
-            <div class="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center" wire:poll.{{ $pollSeconds }}s x-data x-on:keydown.escape.window="$wire.closePay()">
+            {{-- Панель оплати знизу (частина 1, п. 5.6). Поки вона відкрита, сума перечитується й тоді, коли відкрито вкладку меню --}}
+            <div class="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center" x-data x-on:keydown.escape.window="$wire.closePay()">
                 <button type="button" class="absolute inset-0 cursor-default" wire:click="closePay" aria-label="{{ __('table.pay.close') }}" tabindex="-1"></button>
 
                 <section role="dialog" aria-modal="true" aria-labelledby="pay-title" class="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-card bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-card">

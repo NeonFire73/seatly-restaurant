@@ -9,6 +9,7 @@ use App\Services\Reports\DashboardReport;
 use App\Support\LocalTime;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Livewire\Attributes\On;
 
 /**
  * Що відбувається в залі просто зараз: бронювання на сьогодні й зайнятість. Бачать усі, хто працює із залом.
@@ -22,7 +23,8 @@ class ServiceStats extends StatsOverviewWidget
     // показувало порожні заглушки, доки п'ять віджетів по черзі ходили на сервер
     protected static bool $isLazy = false;
 
-    protected ?string $pollingInterval = '30s';
+    // Оновлюється за сигналом мовлення, а без нього — запасним опитуванням зі скрипта live.js
+    protected ?string $pollingInterval = null;
 
     public static function canView(): bool
     {
@@ -80,4 +82,13 @@ class ServiceStats extends StatsOverviewWidget
 
         return $user instanceof User && $user->isManagement();
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-order')]
+    #[On('live-call')]
+    #[On('live-reservation')]
+    #[On('live-slow')]
+    public function refreshLive(): void {}
 }

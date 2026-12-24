@@ -43,7 +43,7 @@
         <p style="color: var(--sl-soft, #6b7280)">Цього дня заклад зачинено — онлайн-бронювання на нього недоступне.</p>
     @endif
 
-    <div class="sl-schedule" wire:poll.30s>
+    <div class="sl-schedule">
         <div class="sl-inner">
             <div class="sl-row sl-head">
                 <div class="sl-label">Столик</div>

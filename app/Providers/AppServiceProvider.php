@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Events\StaffNotified;
 use App\Models\User;
 use App\Services\Payments\GatewayManager;
 use App\Services\Payments\PaymentGateway;
+use App\Support\Live;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +43,17 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return $rule;
+        });
+
+        // Адмін-панель підключається до Reverb власним Echo від Filament; без мовлення він не вантажиться
+        config(['filament.broadcasting.echo' => Live::echoOptions()]);
+
+        // Сповіщення зберігається через чергу, тож сигнал дзвіночку йде не з місця надсилання,
+        // а коли запис уже є в базі — інакше дзвіночок перечитав би старий список
+        Event::listen(function (NotificationSent $event): void {
+            if ($event->channel === 'database' && $event->notifiable instanceof User) {
+                Live::announce(new StaffNotified($event->notifiable->id), 'bell:'.$event->notifiable->id);
+            }
         });
 
         // Платне бронювання й правила попереднього замовлення змінює лише власник (частина 2, п. 3.6)

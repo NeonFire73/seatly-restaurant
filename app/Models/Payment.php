@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Events\PaymentChanged;
+use App\Support\Live;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +44,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Payment extends Model
 {
     use HasUlids;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (Payment $payment) => Live::announce(new PaymentChanged($payment->id), 'payment:'.$payment->id));
+    }
 
     /**
      * @return array<string, string>

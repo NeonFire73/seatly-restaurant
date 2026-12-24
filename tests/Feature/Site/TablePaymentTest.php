@@ -224,7 +224,7 @@ it('сторінка результату показує статус із ба�
         ->assertSee('noindex, nofollow', false)
         ->assertSee(__('payment.result.unfinished_title'))
         ->assertSee(__('payment.result.continue'))
-        ->assertSeeHtml('wire:poll.3s="refreshStatus"');
+        ->assertSeeHtml('&quot;fallback&quot;:3');
 
     // Саме повернення гостя нічого не означає: платіж лишається неоплаченим
     expect($payment->fresh()->status)->toBe(PaymentStatus::Created);
@@ -238,7 +238,7 @@ it('сторінка результату показує статус із ба�
         ->assertSee(__('payment.result.success_title'))
         ->assertSeeInOrder([__('payment.result.bill'), '400 ₴', __('payment.result.tip'), '40 ₴', __('payment.result.total'), '440 ₴'])
         ->assertSee(__('payment.result.receipt'))
-        ->assertDontSeeHtml('wire:poll');
+        ->assertSeeHtml('&quot;fallback&quot;:null');
 
     $this->get($url)->assertOk();
 

@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 
 /**
@@ -138,4 +139,11 @@ class ReservationSchedule extends Page
     {
         return LocalTime::parse($this->date) ?? LocalTime::now()->startOfDay();
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-reservation')]
+    #[On('live-slow')]
+    public function refreshLive(): void {}
 }

@@ -15,6 +15,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 
 /**
  * Сторінка «Кухня» (частина 2, п. 7.3): що готувати зараз і що — до призначеного часу.
@@ -147,4 +148,12 @@ class KitchenBoard extends Page
             Notification::make()->title($e->getMessage())->danger()->send();
         }
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-order')]
+    #[On('live-reservation')]
+    #[On('live-fast')]
+    public function refreshLive(): void {}
 }

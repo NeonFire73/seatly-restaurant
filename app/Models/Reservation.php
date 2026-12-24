@@ -6,7 +6,9 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
+use App\Events\ReservationChanged;
 use App\Exceptions\Booking\InvalidTransition;
+use App\Support\Live;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -48,6 +50,9 @@ class Reservation extends Model
             $reservation->code ??= self::generateCode();
             $reservation->token ??= Str::random(48);
         });
+
+        static::saved(fn (Reservation $reservation) => Live::announce(new ReservationChanged($reservation->id), 'reservation:'.$reservation->id));
+        static::deleted(fn (Reservation $reservation) => Live::announce(new ReservationChanged($reservation->id), 'reservation:'.$reservation->id));
     }
 
     public static function generateCode(): string

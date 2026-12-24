@@ -7,6 +7,7 @@ use App\Services\Reports\DashboardReport;
 use App\Support\Money;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Livewire\Attributes\On;
 
 /**
  * Гроші (частина 2, п. 7.8) — лише власникові й менеджерові. Частку неявок показує ServiceStats.
@@ -21,7 +22,8 @@ class RevenueStats extends StatsOverviewWidget
     // Див. коментар у ServiceStats
     protected static bool $isLazy = false;
 
-    protected ?string $pollingInterval = '60s';
+    // Оновлюється за сигналом мовлення, а без нього — запасним опитуванням зі скрипта live.js
+    protected ?string $pollingInterval = null;
 
     // Чотири картки в ряд, як і в ServiceStats над ними: обидва ряди мають однакову сітку без порожніх місць
     protected int|array|null $columns = 4;
@@ -49,4 +51,12 @@ class RevenueStats extends StatsOverviewWidget
                 ->description('з онлайн-платежів'),
         ];
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-payment')]
+    #[On('live-order')]
+    #[On('live-slow')]
+    public function refreshLive(): void {}
 }

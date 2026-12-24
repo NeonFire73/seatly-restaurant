@@ -23,7 +23,7 @@
         .kb-empty { color: var(--kb-soft); }
     </style>
 
-    <div class="kb" wire:poll.10s>
+    <div class="kb">
         <section aria-labelledby="kb-now">
             <h2 id="kb-now">Зараз <span>({{ count($now) }})</span></h2>
 

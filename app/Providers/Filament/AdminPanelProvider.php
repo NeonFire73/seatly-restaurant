@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Livewire\StaffNotifications;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -63,8 +64,10 @@ class AdminPanelProvider extends PanelProvider
                     ->emptyStateHeading('Тут поки нічого немає')
                     ->emptyStateDescription('Якщо ввімкнено пошук, фільтр чи вкладку — спробуйте їх змінити.'));
             })
-            ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
+            // Дзвіночок оновлюється за сигналом мовлення; запасне опитування веде скрипт live.js (частина 2, п. 7.11)
+            ->databaseNotifications(livewireComponent: StaffNotifications::class)
+            ->databaseNotificationsPolling(null)
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.live'))
             ->navigationGroups([
                 'Меню',
                 'Зали та столики',

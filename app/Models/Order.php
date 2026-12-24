@@ -6,7 +6,9 @@ use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
 use App\Enums\OrderType;
 use App\Enums\PaymentStatus;
+use App\Events\OrderChanged;
 use App\Exceptions\Orders\InvalidOrderTransition;
+use App\Support\Live;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,6 +59,9 @@ class Order extends Model
                 $order->saveQuietly();
             }
         });
+
+        static::saved(fn (Order $order) => Live::announce(new OrderChanged($order->id), 'order:'.$order->id));
+        static::deleted(fn (Order $order) => Live::announce(new OrderChanged($order->id), 'order:'.$order->id));
     }
 
     /**

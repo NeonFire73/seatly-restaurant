@@ -62,7 +62,7 @@
         .hb-legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; margin-right: 0.4rem; vertical-align: -0.05rem; background: var(--hb-state); }
     </style>
 
-    <div class="hb" wire:poll.10s>
+    <div class="hb">
         @if ($current === null)
             <p class="hb-muted">Немає жодного активного залу. Додайте зал і столики в розділі «Зали та столики».</p>
         @else

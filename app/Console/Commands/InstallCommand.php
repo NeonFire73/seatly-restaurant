@@ -8,6 +8,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use PDO;
 use PDOException;
 
@@ -55,6 +56,8 @@ class InstallCommand extends Command
         if (! $this->prepareEnv($env)) {
             return self::FAILURE;
         }
+
+        $this->prepareBroadcasting($env);
 
         $hasTables = $this->configureDatabase($env);
 
@@ -114,6 +117,26 @@ class InstallCommand extends Command
         }
 
         return true;
+    }
+
+    /**
+     * Ключі Reverb (частина 2, п. 7.11) — такі самі випадкові рядки, як ключ застосунку: без них
+     * `composer run dev` запустив би сервер мовлення, до якого сайт не може підключитися.
+     */
+    private function prepareBroadcasting(EnvFile $env): void
+    {
+        if (filled($env->get('REVERB_APP_KEY'))) {
+            $this->components->twoColumnDetail('Ключі Reverb', '<fg=green>уже є, лишаємо</>');
+
+            return;
+        }
+
+        $env->set([
+            'REVERB_APP_ID' => (string) random_int(100_000, 999_999),
+            'REVERB_APP_KEY' => Str::lower(Str::random(20)),
+            'REVERB_APP_SECRET' => Str::lower(Str::random(20)),
+        ]);
+        $this->components->twoColumnDetail('Ключі Reverb (оновлення в реальному часі)', '<fg=green>створено</>');
     }
 
     /**

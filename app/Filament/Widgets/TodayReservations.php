@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Reports\DashboardReport;
 use Filament\Widgets\Widget;
+use Livewire\Attributes\On;
 
 /**
  * Найближчі бронювання на сьогодні — разом із ServiceStats це «спрощений дашборд» офіціанта (частина 2, п. 7.1).
@@ -43,4 +44,11 @@ class TodayReservations extends Widget
             'more' => max(0, $reservations->count() - self::LIMIT),
         ];
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-reservation')]
+    #[On('live-slow')]
+    public function refreshLive(): void {}
 }

@@ -3,6 +3,7 @@
     use App\Enums\OrderStatus;
     use App\Enums\ReservationStatus;
     use App\Services\SiteContent;
+    use App\Support\Live;
     use App\Support\LocalTime;
     use App\Support\Money;
 
@@ -14,10 +15,17 @@
     $feeState = $reservation->feeState();
     $due = $this->amountDue();
     $preorderUnpaid = $preorder !== null && $preorder->status === OrderStatus::AwaitingPayment;
+
+    // Запасне опитування — лише поки бронювання чекає оплати: тоді його змінює вебхук або фонова задача
+    $liveFallback = null;
+
+    if ($isPending) {
+        $liveFallback = 10;
+    }
 @endphp
 
-{{-- Поки бронювання чекає оплати, статус перечитується: його змінює вебхук або фонова задача, а не ця сторінка --}}
-<div class="container-site max-w-2xl pb-8" @if ($isPending) wire:poll.10s @endif>
+{{-- Статус змінює не лише ця сторінка (вебхук, фонова задача, менеджер у панелі): вона слухає свій канал Reverb --}}
+<div class="container-site max-w-2xl pb-8" data-live="{{ json_encode(Live::pageConfig(public: [Live::reservationChannel($reservation)], fallback: $liveFallback)) }}">
     <div role="alert">
         @if ($notice !== '')
             <p class="mb-6 flex items-start gap-3 rounded-card bg-muted p-4 text-sm font-medium">

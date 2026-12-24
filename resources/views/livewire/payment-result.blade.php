@@ -1,5 +1,6 @@
 @php
     use App\Enums\PaymentStatus;
+    use App\Support\Live;
     use App\Support\Money;
 
     $payment = $this->payment;
@@ -36,14 +37,23 @@
         'failure', 'expired' => 'bg-danger text-on-brand',
         default => 'bg-muted text-ink',
     };
+
+    // Поки платіж у дорозі: без з'єднання статус запитується кожні 3 секунди, зі з'єднанням — рідше,
+    // як страховка на випадок загубленого вебхука
+    $liveFallback = null;
+    $liveKeepAlive = null;
+
+    if ($status->isPending()) {
+        $liveFallback = 3;
+        $liveKeepAlive = 10;
+    }
 @endphp
 
-<div class="container-site max-w-md py-12">
+<div class="container-site max-w-md py-12" data-live="{{ json_encode(Live::pageConfig(public: [Live::paymentChannel($payment)], fallback: $liveFallback, keepAlive: $liveKeepAlive)) }}">
     <div
         class="rounded-card border border-line p-6 text-center"
         role="status"
         aria-live="polite"
-        @if ($status->isPending()) wire:poll.3s="refreshStatus" @endif
     >
         <span class="mx-auto flex size-14 items-center justify-center rounded-full {{ $iconTone }}">
             <x-site.icon :name="$icon" class="size-7" />

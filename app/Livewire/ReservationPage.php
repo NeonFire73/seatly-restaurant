@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -266,5 +267,17 @@ class ReservationPage extends Component
     private function limiterKey(): string
     {
         return 'reservation-pay:'.sha1($this->token).':'.request()->ip();
+    }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-reservation')]
+    #[On('live-order')]
+    #[On('live-payment')]
+    #[On('live-fast')]
+    public function refreshLive(): void
+    {
+        unset($this->reservation, $this->preorder);
     }
 }

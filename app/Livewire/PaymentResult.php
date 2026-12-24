@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -46,6 +47,8 @@ class PaymentResult extends Component
     /**
      * Вебхук міг ще не дійти (а без тунелю в розробці не дійде взагалі), тож статус запитується напряму.
      */
+    #[On('live-payment')]
+    #[On('live-fast')]
     public function refreshStatus(SyncPaymentStatus $syncStatus): void
     {
         $payment = $this->payment;
