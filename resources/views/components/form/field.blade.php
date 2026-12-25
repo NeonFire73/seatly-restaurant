@@ -19,10 +19,10 @@
 {{-- Поле форми з підписом, підказкою й помилкою. Саме поле (x-form.input чи інше) передається в слот
      і має посилатися на підказку й помилку: aria-describedby="{{ $for }}-hint {{ $for }}-error" --}}
 <div {{ $attributes->class('space-y-1.5') }}>
-    <label for="{{ $for }}" class="flex items-baseline justify-between gap-3 text-sm font-medium">
+    <label for="{{ $for }}" class="flex items-baseline justify-between gap-3 font-semibold">
         <span>{{ $label }}</span>
         @if ($optional)
-            <span class="text-xs font-normal text-ink-soft">{{ __('booking.contacts.optional') }}</span>
+            <span class="text-sm font-normal text-ink-soft">{{ __('booking.contacts.optional') }}</span>
         @endif
     </label>
 

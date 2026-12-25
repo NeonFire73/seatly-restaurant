@@ -11,6 +11,9 @@ class RevenueChart extends ChartWidget
 {
     protected static ?int $sort = 3;
 
+    // Див. коментар у ServiceStats
+    protected static bool $isLazy = false;
+
     protected ?string $heading = 'Виторг за 30 днів, грн';
 
     protected ?string $maxHeight = '280px';

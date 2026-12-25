@@ -15,6 +15,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 
 /**
  * Сторінка «Кухня» (частина 2, п. 7.3): що готувати зараз і що — до призначеного часу.
@@ -71,7 +72,7 @@ class KitchenBoard extends Page
                 $card = [
                     'item' => $item,
                     'table' => $first->order->table->number,
-                    'minutes' => (int) $item->created_at->diffInMinutes(now()),
+                    'waited' => self::waitLabel((int) $item->created_at->diffInMinutes(now())),
                     'startAt' => $startAt,
                 ];
 
@@ -107,6 +108,31 @@ class KitchenBoard extends Page
         return $order->serve_at->subMinutes($longest);
     }
 
+    /**
+     * Скільки позиція чекає: хвилини читаються з першого погляду лише до години,
+     * далі «4356 хв» нічого не каже — показуємо години, а потім дні.
+     */
+    private static function waitLabel(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return "{$minutes} хв тому";
+        }
+
+        $hours = intdiv($minutes, 60);
+
+        if ($hours < 24) {
+            $rest = $minutes % 60;
+
+            if ($rest === 0) {
+                return "{$hours} год тому";
+            }
+
+            return "{$hours} год {$rest} хв тому";
+        }
+
+        return intdiv($hours, 24).' дн тому';
+    }
+
     private function change(int $itemId, OrderItemStatus $status, ChangeOrderItemStatus $changeStatus): void
     {
         $item = OrderItem::find($itemId);
@@ -122,4 +148,12 @@ class KitchenBoard extends Page
             Notification::make()->title($e->getMessage())->danger()->send();
         }
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-order')]
+    #[On('live-reservation')]
+    #[On('live-fast')]
+    public function refreshLive(): void {}
 }

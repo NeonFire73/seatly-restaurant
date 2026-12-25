@@ -3,7 +3,7 @@
     <x-filament::section heading="Найпопулярніші страви за 30 днів">
         <style>
             .pd { --pd-line: #e5e7eb; --pd-soft: #6b7280; }
-            .dark .pd { --pd-line: #3f3f46; --pd-soft: #a1a1aa; }
+            .dark .pd { --pd-line: var(--gray-700); --pd-soft: var(--gray-400); }
             .pd ol { display: grid; margin: 0; padding: 0; list-style: none; }
             .pd li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; border-top: 1px solid var(--pd-line); }
             .pd li:first-child { border-top: 0; padding-top: 0; }

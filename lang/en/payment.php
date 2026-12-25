@@ -43,6 +43,7 @@ return [
         'retry' => 'Try again',
         'back' => 'Back to the bill',
         'success_text_reservation' => 'Your booking is confirmed. The details have been sent to your e-mail. See you soon!',
+        'success_text_no_email' => 'Your booking is confirmed. Save your booking page: it has all the details. See you soon!',
         'back_reservation' => 'Booking page',
         'receipt' => 'Download receipt',
         'bill' => 'Bill',

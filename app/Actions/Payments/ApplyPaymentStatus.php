@@ -100,6 +100,13 @@ class ApplyPaymentStatus
         if ($payment->reservation_id === null) {
             StaffNotifier::orderPaid($payment);
 
+            // Гість міг заплатити онлайн тоді ж, коли офіціант прийняв готівку: рахунок у банку вже не погасити
+            $overpaid = $payment->order->paid_total - $payment->order->subtotal;
+
+            if ($overpaid > 0) {
+                StaffNotifier::orderOverpaid($payment, $overpaid);
+            }
+
             return $changed;
         }
 

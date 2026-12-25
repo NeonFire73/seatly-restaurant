@@ -44,7 +44,7 @@ class ReservationsTable
                     ->description(fn (Reservation $record) => $record->guest_phone)
                     ->searchable(['guest_name', 'guest_phone']),
                 TextColumn::make('guests_count')
-                    ->label('Гостей')
+                    ->label('Гості')
                     ->alignCenter(),
                 TextColumn::make('table.number')
                     ->label('Столик')
@@ -52,7 +52,9 @@ class ReservationsTable
                     ->description(fn (Reservation $record) => $record->table->hall->name),
                 TextColumn::make('status')
                     ->label('Статус')
-                    ->badge(),
+                    ->badge()
+                    // Стан плати видно й тоді, коли колонку «Плата» сховано (типово вона схована)
+                    ->description(fn (Reservation $record) => ReservationInfolist::feeStateLabel($record)),
                 TextColumn::make('fee_amount')
                     ->label('Плата')
                     ->formatStateUsing(function (int $state): string {
@@ -63,9 +65,9 @@ class ReservationsTable
                         return Money::format($state, 'uk');
                     })
                     ->description(fn (Reservation $record) => ReservationInfolist::feeStateLabel($record))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('preorder.subtotal')
-                    ->label('Попереднє замовлення')
+                    ->label('Передзамовлення')
                     ->formatStateUsing(fn (int $state) => Money::format($state, 'uk'))
                     ->description(fn (Reservation $record) => $record->preorder?->status->getLabel())
                     ->placeholder('—')
@@ -73,7 +75,7 @@ class ReservationsTable
                 TextColumn::make('source')
                     ->label('Джерело')
                     ->color('gray')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->label('Створено')
                     ->dateTime('d.m.Y H:i', LocalTime::zone())
@@ -125,8 +127,9 @@ class ReservationsTable
                     ->options(ReservationSource::class),
             ])
             ->recordActions([
-                ReservationActions::seat(),
-                ViewAction::make(),
+                // Кнопки без підписів: із підписами колонка дій займала чверть ширини й таблиця не вміщалася
+                ReservationActions::seat()->iconButton()->tooltip('Посадити'),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
                 ActionGroup::make([
                     ReservationActions::confirm(),
                     ReservationActions::complete(),

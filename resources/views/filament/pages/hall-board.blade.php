@@ -11,14 +11,14 @@
 <x-filament-panels::page>
     <style>
         .hb { --hb-line: #e5e7eb; --hb-soft: #6b7280; --hb-card: #ffffff; --hb-head: #f9fafb; }
-        .dark .hb { --hb-line: #3f3f46; --hb-soft: #a1a1aa; --hb-card: #18181b; --hb-head: #27272a; }
+        .dark .hb { --hb-line: var(--gray-700); --hb-soft: var(--gray-400); --hb-card: var(--gray-900); --hb-head: var(--gray-800); }
         .hb-free { --hb-state: #6b7280; --hb-tint: transparent; }
         .hb-soon { --hb-state: #b45309; --hb-tint: #fef3c7; }
         .hb-busy { --hb-state: #1d4ed8; --hb-tint: #dbeafe; }
         .hb-due { --hb-state: #b91c1c; --hb-tint: #fee2e2; }
         .hb-paid { --hb-state: #15803d; --hb-tint: #dcfce7; }
         .hb-call { --hb-state: #7e22ce; --hb-tint: #f3e8ff; }
-        .dark .hb-free { --hb-state: #a1a1aa; }
+        .dark .hb-free { --hb-state: var(--gray-400); }
         .dark .hb-soon { --hb-state: #fbbf24; --hb-tint: #422006; }
         .dark .hb-busy { --hb-state: #93c5fd; --hb-tint: #172554; }
         .dark .hb-due { --hb-state: #fca5a5; --hb-tint: #450a0a; }
@@ -62,7 +62,7 @@
         .hb-legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; margin-right: 0.4rem; vertical-align: -0.05rem; background: var(--hb-state); }
     </style>
 
-    <div class="hb" wire:poll.10s>
+    <div class="hb">
         @if ($current === null)
             <p class="hb-muted">Немає жодного активного залу. Додайте зал і столики в розділі «Зали та столики».</p>
         @else

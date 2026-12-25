@@ -50,8 +50,8 @@ Route::post('/webhooks/monobank', MonobankWebhookController::class)
     ->name('webhooks.monobank');
 
 // Підставна платіжна сторінка; відкривається лише з PAYMENT_GATEWAY=fake (частина 2, п. 6.5)
-Route::get('/fake-pay/{payment}', [FakePaymentController::class, 'show'])->name('fake-pay.show');
-Route::post('/fake-pay/{payment}', [FakePaymentController::class, 'submit'])->name('fake-pay.submit');
+Route::get('/fake-pay/{payment}', [FakePaymentController::class, 'show'])->middleware('throttle:60,1')->name('fake-pay.show');
+Route::post('/fake-pay/{payment}', [FakePaymentController::class, 'submit'])->middleware('throttle:20,1')->name('fake-pay.submit');
 
 // Друк табличок із QR-кодами — сторінка поза панеллю Filament; права перевіряє сам контролер
 Route::get('/admin/tables/qr-print', QrPrintController::class)->name('admin.tables.qr-print');

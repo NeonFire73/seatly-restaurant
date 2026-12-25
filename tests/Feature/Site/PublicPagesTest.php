@@ -20,8 +20,8 @@ it('відкриває сторінку обома мовами', function (stri
 })->with('pages');
 
 it('показує блоки головної з бази відповідною мовою', function () {
-    $this->get('/')->assertSee('Ваш столик біля води')->assertSee('Як це працює');
-    $this->get('/en')->assertSee('Your table by the water')->assertSee('How it works');
+    $this->get('/')->assertSee('Вечеря на березі Дніпра')->assertSee('Як це працює');
+    $this->get('/en')->assertSee('Dinner on the Dnipro')->assertSee('How it works');
 });
 
 it('не виводить блок, вимкнений в адмінці', function () {
@@ -36,11 +36,11 @@ it('показує український текст, якщо англійсь�
     $block->setTranslation('title', 'en', '');
     $block->save();
 
-    $this->get('/en')->assertSee('Ваш столик біля води');
+    $this->get('/en')->assertSee('Вечеря на березі Дніпра');
 });
 
 it('одразу показує на сайті зміни з адмінки, попри кеш', function () {
-    $this->get('/')->assertSee('Ваш столик біля води');
+    $this->get('/')->assertSee('Вечеря на березі Дніпра');
 
     $block = ContentBlock::where('key', 'home.hero')->first();
     $block->setTranslation('title', 'uk', 'Новий заголовок');

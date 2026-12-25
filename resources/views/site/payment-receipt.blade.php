@@ -20,8 +20,8 @@
     </head>
     <body class="bg-surface font-sans text-ink antialiased">
         <main class="mx-auto max-w-md px-4 py-8">
-            <p class="text-xl font-bold">{{ config('app.name') }}</p>
-            <h1 class="mt-4 text-2xl font-bold tracking-tight">{{ __('payment.receipt.title') }}</h1>
+            <p class="font-display text-[2rem] leading-none font-medium">{{ config('app.name') }}</p>
+            <h1 class="mt-6 text-block">{{ __('payment.receipt.title') }}</h1>
 
             <dl class="mt-4 space-y-1 text-sm">
                 @if ($reservation)
@@ -47,7 +47,7 @@
             </dl>
 
             @if ($order)
-                <h2 class="mt-6 text-sm font-semibold">{{ __('payment.receipt.items') }}</h2>
+                <h2 class="mt-6 font-sans text-base font-semibold tracking-normal">{{ __('payment.receipt.items') }}</h2>
                 <ul class="mt-2 divide-y divide-line border-y border-line text-sm">
                     @foreach ($order->items as $item)
                         <li class="flex justify-between gap-4 py-2">
@@ -77,15 +77,15 @@
                         <dd class="font-medium">{{ Money::format($payment->tip_amount) }}</dd>
                     </div>
                 @endif
-                <div class="flex justify-between gap-4 border-t border-line pt-2 text-base">
+                <div class="flex justify-between gap-4 items-baseline border-t border-ink pt-3 text-base">
                     <dt class="font-semibold">{{ __('payment.receipt.total') }}</dt>
-                    <dd class="font-bold">{{ Money::format($payment->total()) }}</dd>
+                    <dd class="font-display text-[1.75rem] leading-tight font-medium">{{ Money::format($payment->total()) }}</dd>
                 </div>
             </dl>
 
             <p class="mt-6 text-xs text-ink-soft">{{ __('payment.receipt.note') }}</p>
 
-            <button type="button" onclick="window.print()" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-hover print:hidden">
+            <button type="button" onclick="window.print()" class="mt-6 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-card bg-brand px-5.5 font-semibold text-on-brand hover:bg-brand-hover print:hidden">
                 {{ __('payment.receipt.print') }}
             </button>
         </main>

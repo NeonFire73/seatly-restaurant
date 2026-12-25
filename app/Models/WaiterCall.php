@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\WaiterCallStatus;
+use App\Events\WaiterCallChanged;
+use App\Support\Live;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['table_id', 'status', 'handled_by', 'handled_at'])]
 class WaiterCall extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn (WaiterCall $call) => Live::announce(new WaiterCallChanged($call->table_id), 'call:'.$call->table_id));
+    }
+
     /**
      * @return array<string, string>
      */

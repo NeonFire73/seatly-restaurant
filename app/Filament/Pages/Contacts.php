@@ -89,14 +89,20 @@ class Contacts extends Page
                         TextInput::make('socials.instagram')
                             ->label('Instagram')
                             ->url()
+                            ->rule('url:http,https')
+                            ->maxLength(255)
                             ->columnSpanFull(),
                         TextInput::make('socials.facebook')
                             ->label('Facebook')
                             ->url()
+                            ->rule('url:http,https')
+                            ->maxLength(255)
                             ->columnSpanFull(),
                         TextInput::make('socials.telegram')
                             ->label('Telegram')
                             ->url()
+                            ->rule('url:http,https')
+                            ->maxLength(255)
                             ->columnSpanFull(),
                     ]),
             ]);

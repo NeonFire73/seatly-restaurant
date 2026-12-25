@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -80,7 +81,7 @@ class TablePage extends Component
         $order = $this->table?->openOrder();
 
         $order?->load(['waiter', 'items' => function (HasMany $relation): void {
-            $relation->getQuery()->where('status', '!=', OrderItemStatus::Cancelled)->orderBy('id');
+            $relation->getQuery()->where('status', '!=', OrderItemStatus::Cancelled)->orderBy('id')->with('dish');
         }]);
 
         return $order;
@@ -266,4 +267,13 @@ class TablePage extends Component
 
         return view('livewire.table-page');
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-order')]
+    #[On('live-call')]
+    #[On('live-payment')]
+    #[On('live-fast')]
+    public function refreshLive(): void {}
 }

@@ -6,7 +6,7 @@
 <x-filament-panels::page>
     <style>
         .tr { --tr-line: #e5e7eb; --tr-soft: #6b7280; --tr-card: #ffffff; --tr-head: #f9fafb; }
-        .dark .tr { --tr-line: #3f3f46; --tr-soft: #a1a1aa; --tr-card: #18181b; --tr-head: #27272a; }
+        .dark .tr { --tr-line: var(--gray-700); --tr-soft: var(--gray-400); --tr-card: var(--gray-900); --tr-head: var(--gray-800); }
         .tr-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1.25rem; }
         .tr-filters label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 500; }
         .tr-note { color: var(--tr-soft); font-size: 0.875rem; }

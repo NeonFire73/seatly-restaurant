@@ -3,7 +3,7 @@
 <x-filament-panels::page>
     <style>
         .sl-schedule { --sl-line: #e5e7eb; --sl-soft: #6b7280; --sl-row: #ffffff; --sl-head: #f9fafb; --sl-now: #dc2626; }
-        .dark .sl-schedule { --sl-line: #3f3f46; --sl-soft: #a1a1aa; --sl-row: #18181b; --sl-head: #27272a; --sl-now: #f87171; }
+        .dark .sl-schedule { --sl-line: var(--gray-700); --sl-soft: var(--gray-400); --sl-row: var(--gray-900); --sl-head: var(--gray-800); --sl-now: #f87171; }
         .sl-schedule { border: 1px solid var(--sl-line); border-radius: 0.75rem; overflow-x: auto; background: var(--sl-row); font-size: 0.8125rem; }
         .sl-inner { min-width: 56rem; }
         .sl-row { display: grid; grid-template-columns: 8.5rem 1fr; border-top: 1px solid var(--sl-line); }
@@ -43,7 +43,7 @@
         <p style="color: var(--sl-soft, #6b7280)">Цього дня заклад зачинено — онлайн-бронювання на нього недоступне.</p>
     @endif
 
-    <div class="sl-schedule" wire:poll.30s>
+    <div class="sl-schedule">
         <div class="sl-inner">
             <div class="sl-row sl-head">
                 <div class="sl-label">Столик</div>

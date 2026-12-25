@@ -35,6 +35,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 
 /**
@@ -407,4 +408,13 @@ class HallBoard extends Page
 
         Notification::make()->title($success)->success()->send();
     }
+
+    /**
+     * Сигнал мовлення або запасне опитування (частина 2, п. 7.11): екран перечитує дані.
+     */
+    #[On('live-order')]
+    #[On('live-call')]
+    #[On('live-reservation')]
+    #[On('live-fast')]
+    public function refreshLive(): void {}
 }

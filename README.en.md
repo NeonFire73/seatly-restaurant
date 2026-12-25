@@ -8,6 +8,8 @@ A web application for a fictional restaurant that covers the whole service cycle
 
 Laravel 13 · Filament 5 · Livewire 4 · Tailwind CSS 4 · MySQL 8 · Pest
 
+![Picking a table on the floor plan in the booking wizard](guide/screenshots/booking.png)
+
 ## 1. Features
 
 **For guests — no sign-up**
@@ -17,6 +19,10 @@ Laravel 13 · Filament 5 · Livewire 4 · Tailwind CSS 4 · MySQL 8 · Pest
 - A table page behind a QR code: menu, the bill with dish statuses, payment with a tip, a "Call the waiter" button.
 - Two languages: Ukrainian and English.
 
+| Home page | Table bill behind the QR code |
+|---|---|
+| ![Home page of the site](guide/screenshots/home.png) | <img src="guide/screenshots/table-bill.png" alt="Table bill on a phone: items with statuses, amount due and the Pay button" width="260"> |
+
 **For staff — a role-based admin panel** (the panel itself is in Ukrainian)
 
 - **Waiter:** the "Hall" page with table states, seating guests, orders, cash or card-terminal payments, own tips.
@@ -24,9 +30,16 @@ Laravel 13 · Filament 5 · Livewire 4 · Tailwind CSS 4 · MySQL 8 · Pest
 - **Manager:** bookings and the schedule, menu, halls and tables with QR codes, payments and refunds, the tips report, working hours, a dashboard with revenue.
 - **Owner:** everything the manager has, plus site content (texts, translations, images, SEO), staff and settings — including paid booking and its price.
 
+| Dashboard | Hall | Kitchen |
+|---|---|---|
+| ![Dashboard: today's bookings, revenue, tips, 30-day revenue chart](guide/screenshots/admin-dashboard.png) | ![The Hall page: table cards with states and amounts due](guide/screenshots/admin-hall.png) | ![Kitchen board: the Now queue and scheduled pre-orders](guide/screenshots/admin-kitchen.png) |
+
+The screenshots show the demo data created by the install command (Ukrainian interface).
+
 **Under the hood**
 
 - Payments through Monobank Acquiring behind a swappable gateway contract, signature-checked webhooks, refunds.
+- Real-time updates over Laravel Reverb: the Hall and Kitchen screens, the dashboard, the notification bell and the table page change a fraction of a second after the event; without a running Reverb server everything falls back to polling.
 - Background jobs: guest reminders, releasing unpaid bookings, no-show marking, payment status reconciliation.
 - 360+ automated tests, static analysis (Larastan), checks in GitHub Actions.
 
@@ -38,7 +51,7 @@ Three routes that take you through the project in ten minutes. Demo accounts and
 
 1. Open the site and press "Забронювати" (Book), or go straight to `/en/booking` for the English wizard.
 2. Pick the number of guests, a date and a time, then a free table on the floor plan. Taken tables and tables of the wrong size are disabled.
-3. Enter a name, phone and e-mail. On the dishes step you can add a pre-order or skip it.
+3. Enter a name and phone (e-mail is optional: the confirmation goes there). On the dishes step you can add a pre-order or skip it.
 4. Press "Book". If you added dishes, the button reads "Book and pay": a test payment page opens — choose "Оплатити успішно" (Pay successfully).
 5. You should see a confirmation with the booking number and a link to the booking page, where the booking can be cancelled. By default the guest's e-mail is written to `storage/logs/laravel.log`.
 6. Sign in to the admin panel as `manager@seatly.test`: the booking is under "Бронювання" (Bookings), and paid dishes are on the "Кухня" (Kitchen) page in the "До часу" (Scheduled) column.
@@ -72,6 +85,7 @@ The places where the project goes beyond CRUD. Each note takes 2–3 minutes to 
 | Statuses | how to rule out a "seated" cancelled booking | [read](guide/05-statusy.md) |
 | Refunds and tips | the sums must add up after any sequence of payments and refunds | [read](guide/06-povernennia-i-chaiovi.md) |
 | Prepayment | a table is held for 15 minutes, and the money may arrive in the sixteenth | [read](guide/07-peredoplata.md) |
+| Real-time updates | screens must update instantly yet keep working when the websocket server is down; guests are not signed in but must never see someone else's data | [read](guide/08-realnyi-chas.md) |
 
 The index of all notes is [guide/README.md](guide/README.md).
 
@@ -85,6 +99,7 @@ The index of all notes is [guide/README.md](guide/README.md).
 | Styles and build | Tailwind CSS 4, Vite |
 | Database | MySQL 8 |
 | Queues, cache, sessions | the `database` driver — no Redis or other services |
+| Real-time updates | Laravel Reverb (websockets) and Laravel Echo; polling when Reverb is not running |
 | Payments | Monobank Acquiring (test mode) and a fake gateway |
 | Tests and quality | Pest 4, Laravel Pint, Larastan (level 6), GitHub Actions |
 
@@ -143,7 +158,7 @@ composer run setup
 The command downloads the PHP libraries and starts an assistant that:
 
 1. checks the PHP version and extensions;
-2. creates the `.env` settings file and the application key;
+2. creates the `.env` settings file, the application key and the Reverb server keys;
 3. asks for database access — server address, port, database name, user and password. If you are not sure what to enter, see [section 8](#8-database);
 4. tests the connection and, if the database does not exist yet, offers to create it;
 5. creates the tables and fills them with demo data (menu, tables, bookings, a month of order history);
@@ -157,7 +172,7 @@ At the end you should see "Готово" (Done) with the site and admin addresse
 composer run dev
 ```
 
-One command starts three processes at once: the web server, the queue worker (it sends e-mails and processes webhooks) and Vite. Keep this window open while you use the site. Open http://localhost:8000.
+One command starts four processes at once: the web server, the queue worker (it sends e-mails and processes webhooks), the Reverb server (it pushes real-time updates to the screens) and Vite. Keep this window open while you use the site. Open http://localhost:8000.
 
 **Step 5 (optional). Background jobs.** Guest reminders, releasing unpaid bookings and no-show marking are run by the scheduler. To see them at work, start it in a separate window:
 
@@ -166,6 +181,8 @@ php artisan schedule:work
 ```
 
 **If the site runs on its own domain** (OSPanel, Laragon, Herd), you do not need `composer run dev`: put the site address into `APP_URL` in `.env` and start the queue with `php artisan queue:work`.
+
+**Real-time updates.** The Reverb server starts together with `composer run dev`; on its own it is `php artisan reverb:start` (it listens on `127.0.0.1:8080` by default). It is optional: when Reverb is not running, or `.env` has `BROADCAST_CONNECTION=null`, the site works the same way, only the Hall and Kitchen screens, the dashboard and the table page re-read their data every 5–30 seconds instead of immediately. To see broadcasting at work, open the Kitchen screen in one window and add a dish to an order on the Hall page in another — the card appears without a page reload.
 
 ## 8. Database
 
@@ -263,6 +280,7 @@ The author has not run a live payment with a Monobank test token: the integratio
 | error 419 after submitting a form | the page had been open for too long, or `APP_URL` does not match the address in the browser | reload the page; check `APP_URL` and run `php artisan config:clear` |
 | e-mails do not arrive | by default they are written to a file; or the queue worker is not running | look for the e-mail in `storage/logs/laravel.log`; start `composer run dev` or `php artisan queue:work` |
 | admin notifications (the bell) do not appear | the queue worker is not running | same as above |
+| the Hall, the Kitchen or the table bill update a few seconds late | the Reverb server is not running or `REVERB_APP_*` in `.env` are empty — the site fell back to polling | `composer run dev` or `php artisan reverb:start`; the keys are created by `php artisan seatly:install` |
 | an unpaid booking does not disappear after 15 minutes | the scheduler is not running | `php artisan schedule:work` |
 | some admin labels are in English | the Ukrainian translation of Filament is incomplete | this is expected |
 | database errors | — | [section 8](#8-database) |
@@ -305,6 +323,37 @@ php artisan seatly:install --fresh
 
 Reinstalls from scratch with the same steps as `composer run setup`.
 
+```bash
+php artisan db:seed --class=DishPhotoSeeder
+```
+
+Adds the demo photos to dishes that have none yet; photos you uploaded yourself are left alone.
+
+### Before going live
+
+In `.env` set `APP_ENV=production`, `APP_DEBUG=false`, an `APP_URL` starting with `https://` and your own `DEMO_PASSWORD` (or delete the demo users). In production the site builds every URL with `https`, marks the session cookie as `Secure`, adds the HSTS header and requires stronger staff passwords. The security headers (`X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy` and others) are always sent.
+
+If the site sits behind a reverse proxy (nginx, Cloudflare, a tunnel), list it in `TRUSTED_PROXIES` — otherwise the site sees the proxy's address instead of the guest's, and rate limits are shared by everyone. With `PAYMENT_GATEWAY=fake` anyone can "pay" a bill with a button on the stand-in page, so a real venue needs `monobank`.
+
+**Reverb in production.** The websocket server is a separate long-running process, just like the queue worker: keep it alive with Supervisor (or systemd) running `php artisan reverb:start`, and restart it after every deploy with `php artisan reverb:restart`. Do not expose port 8080: Reverb listens on `127.0.0.1`, and nginx forwards websocket connections to it from the same domain and port 443 as the site:
+
+```nginx
+location /app {
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_pass http://127.0.0.1:8080;
+}
+
+location /apps {
+    proxy_set_header Host $http_host;
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+
+`.env` then has: `REVERB_HOST` — the site domain, `REVERB_PORT=443`, `REVERB_SCHEME=https`, `REVERB_SERVER_HOST=127.0.0.1`, `REVERB_SERVER_PORT=8080` and your own random `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`. If the hosting does not allow long-running processes, set `BROADCAST_CONNECTION=null` — the site will work on polling.
+
 ## 13. How the project is organised
 
 | Directory | Contents |
@@ -328,4 +377,8 @@ The most interesting parts are covered in the [engineering notes](guide/README.m
 
 ## 14. Credits and licence
 
-The code is released under the MIT licence. The restaurant's name, menu and texts are fictional. There are no photographs in the repository: the site blocks work without images, and you can upload your own in the admin panel under site content.
+**The code** is released under the MIT licence. The restaurant's name, menu and texts are fictional.
+
+**The dish photos** are not covered by the MIT licence. They are 39 pictures from Wikimedia Commons, each under its own free licence (CC0, public domain, CC BY or CC BY-SA). They live in `database/seeders/images/dishes`, and the authors, licences and links to the originals are listed in [database/seeders/images/CREDITS.md](database/seeders/images/CREDITS.md). If you reuse the pictures in your own project, keep that file: the CC BY and CC BY-SA licences require attribution.
+
+**There are no other photographs** in the repository. The hero, the "About" block and the gallery are shown without images until the owner uploads their own in the admin panel under site content. Any dish photo can be replaced the same way, under Menu → Dishes.

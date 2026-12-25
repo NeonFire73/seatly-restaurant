@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\OrderItemStatus;
+use App\Events\OrderChanged;
 use App\Exceptions\Orders\InvalidOrderTransition;
+use App\Support\Live;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +21,12 @@ class OrderItem extends Model
 
     /** @var list<string> */
     public array $translatable = ['name'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn (OrderItem $item) => Live::announce(new OrderChanged($item->order_id), 'order:'.$item->order_id));
+        static::deleted(fn (OrderItem $item) => Live::announce(new OrderChanged($item->order_id), 'order:'.$item->order_id));
+    }
 
     /**
      * @return array<string, string>

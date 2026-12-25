@@ -19,9 +19,7 @@ beforeEach(function () {
 
     // Майстер, доведений до кроку контактів
     $this->atContacts = fn () => Livewire::test(BookingWizard::class)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '18:00')
-        ->call('chooseTable')
+        ->call('chooseTable', 2, '2026-11-17', '18:00')
         ->call('selectTable', $this->table->id)
         ->call('enterContacts');
 
@@ -68,43 +66,93 @@ it('проводить гостя від дати до екрана успіху
     expect(app(TableHold::class)->of($component->get('holdOwner')))->toBeNull();
 });
 
+it('бронює без e-mail: лист не надсилається, гість бачить пораду зберегти сторінку', function () {
+    ($this->fillContacts)(($this->atContacts)())
+        ->set('email', '  ')
+        ->call('review')
+        ->assertHasNoErrors()
+        ->call('toSummary')
+        ->call('submit')
+        ->assertSee(__('booking.done.title'))
+        ->assertSee(__('booking.done.text_no_email'));
+
+    expect(Reservation::sole()->guest_email)->toBeNull();
+    Mail::assertNothingQueued();
+});
+
 it('не пускає далі без дати й часу', function () {
     Livewire::test(BookingWizard::class)
-        ->call('chooseTable')
+        ->call('chooseTable', 2, null, null)
         ->assertSet('step', 1)
         ->assertSee(__('booking.errors.pick_slot'));
 });
 
 it('не приймає дату чи час, яких немає серед доступних', function () {
     Livewire::test(BookingWizard::class)
-        ->call('selectDate', '2026-11-15')
+        ->call('remember', 2, '2026-11-15', null)
         ->assertSet('date', null)
-        ->call('selectDate', 'not-a-date')
+        ->call('remember', 2, 'not-a-date', '18:00')
         ->assertSet('date', null)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '03:00')
         ->assertSet('time', null)
-        ->call('selectTime', '18:10')
-        ->assertSet('time', null);
+        ->call('remember', 2, '2026-11-17', '03:00')
+        ->assertSet('date', '2026-11-17')
+        ->assertSet('time', null)
+        ->call('chooseTable', 2, '2026-11-17', '18:10')
+        ->assertSet('time', null)
+        ->assertSet('step', 1)
+        ->assertSee(__('booking.errors.pick_slot'));
 });
 
 it('обмежує кількість гостей найбільшим столиком', function () {
     Livewire::test(BookingWizard::class)
-        ->set('guests', 4)
-        ->call('incrementGuests')
+        ->call('remember', 5, null, null)
         ->assertSet('guests', 4)
-        ->call('decrementGuests')
-        ->assertSet('guests', 3);
+        ->call('remember', 3, null, null)
+        ->assertSet('guests', 3)
+        ->call('remember', 0, null, null)
+        ->assertSet('guests', 1);
+});
+
+it('віддає кроку 1 слоти на всі дати одразу, щоб вибір не потребував запитів', function () {
+    // Столик на чотирьох зайнятий о 18:00; для компанії з п'яти є лише він — тобто нічого
+    Reservation::factory()->for($this->table, 'table')->at(kyiv('2026-11-17 18:00'))->create();
+    DiningTable::factory()->for($this->hall)->create(['seats' => 2, 'min_guests' => 1]);
+
+    $when = Livewire::test(BookingWizard::class)->viewData('when');
+    $slots = collect($when['slots']['2026-11-17'])->mapWithKeys(fn (array $slot) => [$slot[0] => $slot[1]]);
+
+    expect($when['maxGuests'])->toBe(4)
+        ->and($when['slots'])->not->toHaveKey('2026-11-15')
+        ->and($slots['13:00'])->toBe('1111')
+        ->and($slots['18:00'])->toBe('1100')
+        ->and(collect($when['months'][0]['days'])->firstWhere('date', '2026-11-17')['bookable'])->toBeTrue()
+        ->and(collect($when['months'][0]['days'])->firstWhere('date', '2026-11-15')['bookable'])->toBeFalse();
+});
+
+it('знімає обраний час і столик, коли для іншої кількості гостей слот зайнятий', function () {
+    Reservation::factory()->for($this->table, 'table')->at(kyiv('2026-11-17 18:00'))->create();
+    $small = DiningTable::factory()->for($this->hall)->create(['seats' => 2, 'min_guests' => 1]);
+
+    Livewire::test(BookingWizard::class)
+        ->call('chooseTable', 2, '2026-11-17', '18:00')
+        ->call('selectTable', $small->id)
+        ->assertSet('tableId', $small->id)
+        ->call('back')
+        // Повернення на крок 1 без змін столик не знімає
+        ->call('remember', 2, '2026-11-17', '18:00')
+        ->assertSet('tableId', $small->id)
+        ->call('remember', 3, '2026-11-17', '18:00')
+        ->assertSet('time', null)
+        ->assertSet('tableId', null);
 });
 
 it('показує зайнятий слот неактивним', function () {
     Reservation::factory()->for($this->table, 'table')->at(kyiv('2026-11-17 18:00'))->create();
 
     Livewire::test(BookingWizard::class)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '18:00')
+        ->call('remember', 2, '2026-11-17', '18:00')
         ->assertSet('time', null)
-        ->call('selectTime', '13:00')
+        ->call('remember', 2, '2026-11-17', '13:00')
         ->assertSet('time', '13:00');
 });
 
@@ -114,10 +162,7 @@ it('не дає обрати зайнятий чи замалий столик',
     DiningTable::factory()->for($this->hall)->create(['seats' => 6, 'min_guests' => 1]);
 
     Livewire::test(BookingWizard::class)
-        ->set('guests', 3)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '18:00')
-        ->call('chooseTable')
+        ->call('chooseTable', 3, '2026-11-17', '18:00')
         ->assertSet('step', 2)
         ->call('selectTable', $this->table->id)
         ->assertSet('tableId', null)
@@ -132,9 +177,7 @@ it('обирає столик автоматично — найменший, щ�
     $small = DiningTable::factory()->for($this->hall)->create(['seats' => 2, 'min_guests' => 1]);
 
     Livewire::test(BookingWizard::class)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '18:00')
-        ->call('chooseTable')
+        ->call('chooseTable', 2, '2026-11-17', '18:00')
         ->call('autoSelect')
         ->assertSet('tableId', $small->id);
 });
@@ -148,9 +191,8 @@ it('утримує обраний столик, і інший гість бач�
     session()->flush();
 
     Livewire::test(BookingWizard::class)
-        ->call('selectDate', '2026-11-17')
-        ->call('selectTime', '18:00')
         // Єдиний столик утримується — слот для другого гостя недоступний
+        ->call('remember', 2, '2026-11-17', '18:00')
         ->assertSet('time', null);
 });
 
@@ -222,9 +264,7 @@ it('обмежує частоту бронювань з однієї адрес�
 
     $book = function () {
         $component = Livewire::test(BookingWizard::class)
-            ->call('selectDate', '2026-11-17')
-            ->call('selectTime', '18:00')
-            ->call('chooseTable')
+            ->call('chooseTable', 2, '2026-11-17', '18:00')
             ->call('autoSelect')
             ->call('enterContacts');
 
@@ -260,3 +300,48 @@ it('нормалізує телефон', function (string $input, ?string $expe
     ['067123456', null],
     ['', null],
 ]);
+
+it('відкриває крок зі столиком, обраним на плані головної', function () {
+    $component = Livewire::withQueryParams(['date' => '2026-11-17', 'time' => '18:00', 'table' => $this->table->id])
+        ->test(BookingWizard::class)
+        ->assertSet('step', 2)
+        ->assertSet('date', '2026-11-17')
+        ->assertSet('time', '18:00')
+        ->assertSet('hallId', $this->hall->id)
+        ->assertSet('notice', '');
+
+    expect(app(TableHold::class)->of($component->get('holdOwner'))['table_id'] ?? null)->toBe($this->table->id);
+});
+
+it('повертає до вибору часу, якщо час із посилання недоступний', function (string $date, string $time) {
+    Livewire::withQueryParams(['date' => $date, 'time' => $time, 'table' => $this->table->id])
+        ->test(BookingWizard::class)
+        ->assertSet('step', 1)
+        ->assertSet('notice', __('booking.errors.slot'));
+})->with([
+    'минулий день' => ['2026-11-01', '18:00'],
+    'не дата' => ['завтра', '18:00'],
+    'заклад зачинено' => ['2026-11-17', '03:00'],
+]);
+
+it('не зважає на посилання з невідомим столиком', function () {
+    Livewire::withQueryParams(['date' => '2026-11-17', 'time' => '18:00', 'table' => 999999])
+        ->test(BookingWizard::class)
+        ->assertSet('step', 1)
+        ->assertSet('notice', '');
+});
+
+it('пояснює, що столик із посилання вже зайняли', function () {
+    Reservation::factory()->create([
+        'table_id' => $this->table->id,
+        'status' => ReservationStatus::Confirmed,
+        'starts_at' => kyiv('2026-11-17 18:00')->utc(),
+        'ends_at' => kyiv('2026-11-17 20:00')->utc(),
+    ]);
+
+    $component = Livewire::withQueryParams(['date' => '2026-11-17', 'time' => '18:00', 'table' => $this->table->id])
+        ->test(BookingWizard::class);
+
+    expect($component->get('notice'))->not->toBe('')
+        ->and(app(TableHold::class)->of($component->get('holdOwner')))->toBeNull();
+});

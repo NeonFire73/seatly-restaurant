@@ -15,12 +15,21 @@ return [
         'close_menu' => 'Close menu',
         'language' => 'Language',
         'main' => 'Main navigation',
+        'footer' => 'Footer navigation',
     ],
 
     'home' => [
-        'view_menu' => 'View menu',
         'popular' => 'Popular dishes',
+        'popular_short' => 'Popular',
+        'popular_note' => 'What our guests order most often.',
         'popular_all' => 'Full menu',
+        'shelf_note' => 'Search and filters are on the menu page.',
+        'plates' => 'Dishes on the plate',
+        'show_plate' => 'Show: :dish',
+        'hall_status' => ':free of :total available, table :number selected',
+        'hall_full' => 'No tables left at this time',
+        'book_table' => 'Book table :number',
+        'on_map' => 'How to find us',
         'gallery' => 'Gallery',
         'visit' => 'Visit us',
     ],
@@ -42,6 +51,7 @@ return [
 
     'menu' => [
         'title' => 'Menu',
+        'intro' => 'Tap a dish to see its ingredients, allergens and cooking time.',
         'categories' => 'Categories',
         'search' => 'Search dishes',
         'search_placeholder' => 'For example, borscht',

@@ -169,7 +169,9 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // На робочому сервері cookie сесії йде лише через HTTPS (частина 2, розділ 9). У розробці значення
+    // null: cookie стає захищеною сама, якщо сторінку відкрито через HTTPS
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production' ? true : null),
 
     /*
     |--------------------------------------------------------------------------

@@ -12,9 +12,14 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Services\Reports\TipsReport;
+use Database\Seeders\DishPhotoSeeder;
 use Database\Seeders\OrderHistorySeeder;
 use Database\Seeders\UserSeeder;
 use Database\Seeders\WorkingHourSeeder;
+use Illuminate\Support\Facades\Storage;
+
+// Сидер фото пише файли на диск public: у тестах — на підставний, щоб не засмічувати storage
+beforeEach(fn () => Storage::fake('public'));
 
 it('наповнює базу демо-даними', function () {
     $this->seed();
@@ -68,4 +73,28 @@ it('сидер створює історію закритих замовлень
     $this->seed(OrderHistorySeeder::class);
 
     expect(Order::count())->toBe($count);
+});
+
+it('додає фото кожній демо-страві й не чіпає завантажених власником', function () {
+    $this->seed();
+
+    expect(Dish::whereNull('image')->count())->toBe(0);
+
+    $dish = Dish::firstOrFail();
+    Storage::disk('public')->assertExists($dish->image);
+    // Зменшена копія для srcset
+    Storage::disk('public')->assertExists(str_replace('.jpg', '-480.webp', $dish->image));
+
+    $dish->update(['image' => 'dishes/own-photo.jpg']);
+    $this->seed(DishPhotoSeeder::class);
+
+    expect($dish->fresh()->image)->toBe('dishes/own-photo.jpg');
+});
+
+it('до кожного демо-фото записано автора й ліцензію', function () {
+    $credits = file_get_contents(database_path('seeders/images/CREDITS.md'));
+
+    foreach (glob(database_path('seeders/images/dishes/*.jpg')) as $file) {
+        expect($credits)->toContain('dishes/'.basename($file));
+    }
 });

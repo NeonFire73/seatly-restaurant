@@ -27,6 +27,9 @@ final class SiteContent
     /** @var array<string, array{rows: array<int, array<string, mixed>>, models: Collection<int, Model>}> */
     private static array $hydrated = [];
 
+    /** @var array{models: Collection<int, Setting>, values: array<string, mixed>}|null */
+    private static ?array $settings = null;
+
     /**
      * Видимий блок або null — тоді сторінка просто не виводить цей блок.
      */
@@ -64,10 +67,15 @@ final class SiteContent
 
     public static function setting(string $key, mixed $default = null): mixed
     {
-        /** @var Setting|null $setting */
-        $setting = self::models('settings', Setting::query())->keyBy('key')->get($key);
+        $models = self::models('settings', Setting::query());
 
-        return $setting->value ?? $default;
+        // Параметри бронювання читаються сотні разів за запит, тож значення за ключами збираються один раз,
+        // доки колекція та сама (після flush() чи зміни в кеші models() віддає нову)
+        if (self::$settings === null || self::$settings['models'] !== $models) {
+            self::$settings = ['models' => $models, 'values' => $models->pluck('value', 'key')->all()];
+        }
+
+        return self::$settings['values'][$key] ?? $default;
     }
 
     /**

@@ -40,6 +40,20 @@ final class EnvFile
     }
 
     /**
+     * @return list<string>
+     */
+    public function keys(): array
+    {
+        if (! $this->exists()) {
+            return [];
+        }
+
+        preg_match_all('/^([A-Za-z_][A-Za-z0-9_]*)=/m', (string) file_get_contents($this->path), $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    /**
      * @param  array<string, string>  $values
      */
     public function set(array $values): void

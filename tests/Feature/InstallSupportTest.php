@@ -33,6 +33,10 @@ it('змінює лише потрібні рядки .env і зберігає �
         ->and($this->env->get('DB_PORT'))->toBe('3307');
 });
 
+it('перелічує ключі .env без коментарів', function () {
+    expect($this->env->keys())->toBe(['DB_HOST', 'DB_PASSWORD', 'APP_NAME']);
+});
+
 it('зберігає пароль зі службовими символами без спотворень', function (string $password) {
     $this->env->set(['DB_PASSWORD' => $password]);
 

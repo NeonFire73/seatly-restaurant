@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 
 /**
  * Столик. Клас названо DiningTable, бо назва Table конфліктує з таблицями Filament.
+ *
+ * @property TableShape $shape
  */
 #[Table('tables')]
 #[Fillable(['hall_id', 'number', 'seats', 'min_guests', 'shape', 'x', 'y', 'width', 'height', 'rotation', 'is_active'])]

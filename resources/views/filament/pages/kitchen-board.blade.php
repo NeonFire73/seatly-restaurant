@@ -7,7 +7,7 @@
 <x-filament-panels::page>
     <style>
         .kb { --kb-line: #e5e7eb; --kb-soft: #6b7280; --kb-card: #ffffff; --kb-cooking: #b45309; --kb-tint: #fef3c7; }
-        .dark .kb { --kb-line: #3f3f46; --kb-soft: #a1a1aa; --kb-card: #18181b; --kb-cooking: #fbbf24; --kb-tint: #422006; }
+        .dark .kb { --kb-line: var(--gray-700); --kb-soft: var(--gray-400); --kb-card: var(--gray-900); --kb-cooking: #fbbf24; --kb-tint: #422006; }
         .kb { display: grid; gap: 1.5rem; align-items: start; font-size: 1.125rem; }
         @media (min-width: 64rem) { .kb { grid-template-columns: 3fr 2fr; } }
         .kb h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.75rem; }
@@ -23,7 +23,7 @@
         .kb-empty { color: var(--kb-soft); }
     </style>
 
-    <div class="kb" wire:poll.10s>
+    <div class="kb">
         <section aria-labelledby="kb-now">
             <h2 id="kb-now">Зараз <span>({{ count($now) }})</span></h2>
 
@@ -39,7 +39,7 @@
                     <article wire:key="now-{{ $item->id }}" @class(['kb-card', 'kb-cooking' => $item->status === OrderItemStatus::Cooking])>
                         <div class="kb-meta">
                             <span>Столик №{{ $card['table'] }}</span>
-                            <span>{{ $card['minutes'] }} хв тому</span>
+                            <span>{{ $card['waited'] }}</span>
                         </div>
                         <p class="kb-dish">{{ $item->name }} × {{ $item->quantity }}</p>
                         @if ($item->comment)

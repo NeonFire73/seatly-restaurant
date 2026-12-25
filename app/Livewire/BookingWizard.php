@@ -39,7 +39,6 @@ use Livewire\Component;
  * Стан зберігається в сесії (#[Session]), тому переживає оновлення сторінки.
  * Жодному значенню з браузера не довіряємо: кожен крок перевіряє його на сервері ще раз.
  *
- * @property-read list<list<array{date: string, day: int, inMonth: bool, bookable: bool, today: bool}>> $calendar
  * @property-read list<array{time: string, available: bool}> $timeSlots
  * @property-read Collection<int, Hall> $halls
  * @property-read array<int, string> $tableStates
@@ -52,6 +51,13 @@ class BookingWizard extends Component
 
     public const STEPS = ['when', 'table', 'contacts', 'preorder', 'confirm'];
 
+    // Скільки разів за десять хвилин з однієї адреси можна утримати столик. Гостеві, що перебирає столики,
+    // цього вистачає, а скрипт із новою сесією на кожен запит не «займе» весь зал
+    private const HOLDS_PER_TEN_MINUTES = 40;
+
+    // Ключ відомий і головній: столик, який гість утримує сам, на її плані не має бути зайнятим
+    public const HOLD_OWNER_KEY = 'booking.hold_owner';
+
     #[Session]
     public int $step = 1;
 
@@ -63,10 +69,6 @@ class BookingWizard extends Component
 
     #[Session]
     public ?string $time = null;
-
-    // Місяць, який показує календар: «2026-11»
-    #[Session]
-    public string $month = '';
 
     #[Session]
     public ?int $hallId = null;
@@ -98,7 +100,7 @@ class BookingWizard extends Component
 
     // Випадковий ідентифікатор гостя для утримання столика; з браузера його змінити не можна
     #[Locked]
-    #[Session]
+    #[Session(key: self::HOLD_OWNER_KEY)]
     public string $holdOwner = '';
 
     // Коли закінчиться утримання (мітка часу) — для таймера на екрані
@@ -122,59 +124,27 @@ class BookingWizard extends Component
 
         $this->guests = max(1, min($this->guests, $this->maxGuests()));
         $this->restoreState();
+        $this->applyLink();
     }
 
-    public function decrementGuests(): void
+    /**
+     * Гості, дата й час обираються в браузері без запитів (шаблон кроку 1, bookingWhen в app.js);
+     * сюди вибір надходить у тлі, щоб пережити оновлення сторінки. Якщо сервер прийняв його як є,
+     * сторінка не перемальовується; якщо ні (дані в браузері застаріли) — гість отримує свіжі слоти.
+     */
+    public function remember(int $guests, ?string $date, ?string $time): void
     {
-        $this->changeGuests($this->guests - 1);
-    }
-
-    public function incrementGuests(): void
-    {
-        $this->changeGuests($this->guests + 1);
-    }
-
-    public function previousMonth(): void
-    {
-        $this->changeMonth(-1);
-    }
-
-    public function nextMonth(): void
-    {
-        $this->changeMonth(1);
-    }
-
-    public function selectDate(string $date): void
-    {
-        $day = LocalTime::parse($date);
-
-        if ($day === null || ! $this->availability()->isBookableDate($day)) {
-            return;
-        }
-
-        $this->date = $date;
-        $this->time = null;
-        $this->dropTable();
-    }
-
-    public function selectTime(string $time): void
-    {
-        foreach ($this->timeSlots as $slot) {
-            if ($slot['time'] === $time && $slot['available']) {
-                $this->time = $time;
-                $this->dropTable();
-
-                return;
-            }
+        if ($this->applyWhen($guests, $date, $time)) {
+            $this->skipRender();
         }
     }
 
-    public function chooseTable(): void
+    public function chooseTable(int $guests, ?string $date, ?string $time): void
     {
         $this->notice = '';
+        $this->applyWhen($guests, $date, $time);
 
-        if (! $this->slotIsAvailable()) {
-            $this->time = null;
+        if ($this->time === null) {
             $this->notice = __('booking.errors.pick_slot');
 
             return;
@@ -184,40 +154,18 @@ class BookingWizard extends Component
         $this->hallId = $this->defaultHallId();
     }
 
-    public function selectHall(int $hallId): void
-    {
-        if ($this->halls->contains('id', $hallId)) {
-            $this->hallId = $hallId;
-        }
-    }
-
+    /**
+     * Столик у браузері підсвічується одразу після натискання (tablePicker в app.js), тож після вдалого
+     * утримання перемальовувати нічого: стани інших столиків не змінилися, таймер читає $wire.holdExpiresAt.
+     */
     public function selectTable(int $tableId): void
     {
-        $this->notice = '';
-        $start = $this->startsAt();
+        // Повідомлення, що висіло на екрані, після вдалого вибору має зникнути — тоді перемальовуємо
+        $hadNotice = $this->notice !== '';
 
-        if ($start === null || ($this->tableStates[$tableId] ?? null) !== AvailabilityService::STATE_FREE) {
-            return;
+        if ($this->holdTable($tableId) && ! $hadNotice) {
+            $this->skipRender();
         }
-
-        $expiresAt = app(TableHold::class)->put($this->holdOwner, $tableId, $start, $this->availability()->endsAt($start));
-
-        if ($expiresAt === null) {
-            $this->notice = __('booking.errors.table_taken');
-            unset($this->tableStates);
-
-            return;
-        }
-
-        $this->tableId = $tableId;
-        $this->holdExpiresAt = $expiresAt->getTimestamp();
-        $table = DiningTable::find($tableId);
-
-        if ($table !== null) {
-            $this->hallId = $table->hall_id;
-        }
-
-        unset($this->tableStates);
     }
 
     public function autoSelect(): void
@@ -236,7 +184,7 @@ class BookingWizard extends Component
             return;
         }
 
-        $this->selectTable($table->id);
+        $this->holdTable($table->id);
     }
 
     public function enterContacts(): void
@@ -357,6 +305,12 @@ class BookingWizard extends Component
             }
         }
 
+        $email = mb_strtolower(trim($this->email));
+
+        if ($email === '') {
+            $email = null;
+        }
+
         try {
             $reservation = $createReservation->handle(new ReservationData(
                 tableId: $this->tableId,
@@ -364,7 +318,7 @@ class BookingWizard extends Component
                 guests: $this->guests,
                 name: trim($this->name),
                 phone: (string) self::normalizePhone($this->phone),
-                email: mb_strtolower(trim($this->email)),
+                email: $email,
                 comment: $comment,
                 locale: app()->getLocale(),
                 source: ReservationSource::Site,
@@ -419,43 +373,6 @@ class BookingWizard extends Component
     {
         $this->doneToken = null;
         $this->step = 1;
-    }
-
-    /**
-     * Сітка календаря: тижні з понеділка, для кожного дня — чи можна на нього бронювати.
-     *
-     * @return list<list<array{date: string, day: int, inMonth: bool, bookable: bool, today: bool}>>
-     */
-    #[Computed]
-    public function calendar(): array
-    {
-        $first = LocalTime::parse($this->month.'-01') ?? LocalTime::now()->startOfMonth();
-        $cursor = $first->startOfWeek();
-        $last = $first->endOfMonth()->endOfWeek();
-        $today = LocalTime::now()->format('Y-m-d');
-        $weeks = [];
-
-        while ($cursor->lte($last)) {
-            $week = [];
-
-            for ($i = 0; $i < 7; $i++) {
-                $inMonth = $cursor->month === $first->month;
-
-                $week[] = [
-                    'date' => $cursor->format('Y-m-d'),
-                    'day' => $cursor->day,
-                    'inMonth' => $inMonth,
-                    'bookable' => $inMonth && $this->availability()->isBookableDate($cursor),
-                    'today' => $cursor->format('Y-m-d') === $today,
-                ];
-
-                $cursor = $cursor->addDay();
-            }
-
-            $weeks[] = $week;
-        }
-
-        return $weeks;
     }
 
     /**
@@ -571,16 +488,6 @@ class BookingWizard extends Component
         return $this->availability()->maxGuests();
     }
 
-    public function canGoToPreviousMonth(): bool
-    {
-        return $this->month > LocalTime::now()->format('Y-m');
-    }
-
-    public function canGoToNextMonth(): bool
-    {
-        return $this->month < LocalTime::now()->addDays(BookingSettings::horizonDays())->format('Y-m');
-    }
-
     /**
      * «+380 67 123 45 67», «0671234567», «380671234567» → «+380671234567»; інше — null.
      */
@@ -601,7 +508,14 @@ class BookingWizard extends Component
 
     public function render(): View
     {
+        $when = null;
+
+        if ($this->step === 1 && $this->doneToken === null) {
+            $when = $this->whenConfig();
+        }
+
         return view('livewire.booking-wizard', [
+            'when' => $when,
             'durationLabel' => self::humanMinutes(BookingSettings::duration()),
             'feeRefundLabel' => self::humanMinutes(BookingSettings::feeRefundUntil()),
             'preorderLeadLabel' => self::humanMinutes(BookingSettings::preorderMinLead()),
@@ -633,29 +547,132 @@ class BookingWizard extends Component
         return LocalTime::parse($this->date);
     }
 
-    private function changeGuests(int $guests): void
+    /**
+     * Приймає вибір кроку 1 з браузера, нічому не довіряючи: гості — у межах, дата — серед доступних,
+     * час — серед вільних слотів. Повертає true, якщо все прийнято без змін.
+     */
+    private function applyWhen(int $guests, ?string $date, ?string $time): bool
     {
+        $before = [$this->guests, $this->date, $this->time];
+        $day = null;
+
+        if ($date !== null) {
+            $day = LocalTime::parse($date);
+        }
+
         $this->guests = max(1, min($guests, $this->maxGuests()));
+        $this->date = null;
+        $this->time = null;
         unset($this->timeSlots);
 
-        // Для іншої кількості гостей обраний час може виявитися зайнятим
-        if ($this->time !== null && ! $this->slotIsAvailable()) {
-            $this->time = null;
+        if ($day !== null && $this->availability()->isBookableDate($day)) {
+            $this->date = $date;
+            $this->time = $time;
+
+            if ($time !== null && ! $this->slotIsAvailable()) {
+                $this->time = null;
+            }
         }
 
-        $this->dropTable();
+        $after = [$this->guests, $this->date, $this->time];
+
+        if ($after !== $before) {
+            $this->dropTable();
+        }
+
+        return $after === [$guests, $date, $time];
     }
 
-    private function changeMonth(int $delta): void
+    /**
+     * Утримує столик за гостем; false — столик не підходить або його щойно зайняли.
+     */
+    private function holdTable(int $tableId): bool
     {
-        $current = LocalTime::parse($this->month.'-01') ?? LocalTime::now()->startOfMonth();
-        $target = $current->addMonthsNoOverflow($delta)->format('Y-m');
-        $min = LocalTime::now()->format('Y-m');
-        $max = LocalTime::now()->addDays(BookingSettings::horizonDays())->format('Y-m');
+        $this->notice = '';
+        $start = $this->startsAt();
 
-        if ($target >= $min && $target <= $max) {
-            $this->month = $target;
+        if ($start === null || ($this->tableStates[$tableId] ?? null) !== AvailabilityService::STATE_FREE) {
+            return false;
         }
+
+        $limiterKey = 'booking-hold:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($limiterKey, self::HOLDS_PER_TEN_MINUTES)) {
+            $this->notice = __('booking.errors.too_many');
+
+            return false;
+        }
+
+        RateLimiter::hit($limiterKey, 600);
+
+        $expiresAt = app(TableHold::class)->put($this->holdOwner, $tableId, $start, $this->availability()->endsAt($start));
+
+        if ($expiresAt === null) {
+            $this->notice = __('booking.errors.table_taken');
+            unset($this->tableStates);
+
+            return false;
+        }
+
+        $this->tableId = $tableId;
+        $this->holdExpiresAt = $expiresAt->getTimestamp();
+        $table = DiningTable::find($tableId);
+
+        if ($table !== null) {
+            $this->hallId = $table->hall_id;
+        }
+
+        unset($this->tableStates, $this->table);
+
+        return true;
+    }
+
+    /**
+     * Усе, що потрібно кроку 1 у браузері: поточний вибір, слоти на кожну дату до горизонту
+     * для будь-якої кількості гостей і місяці календаря.
+     *
+     * @return array{guests: int, date: ?string, time: ?string, maxGuests: int, slots: array<string, list<array{0: string, 1: string}>>, months: list<array{key: string, label: string, offset: int, days: list<array{date: string, day: int, label: string, bookable: bool, today: bool}>}>}
+     */
+    private function whenConfig(): array
+    {
+        $now = LocalTime::now();
+        $until = $now->addDays(BookingSettings::horizonDays());
+        $slots = $this->availability()->slotsForGuests($now, $until, $this->holdOwner);
+        $today = $now->format('Y-m-d');
+        $months = [];
+
+        for ($first = $now->startOfMonth(); $first->lte($until); $first = $first->addMonthNoOverflow()) {
+            $days = [];
+
+            for ($day = $first; $day->month === $first->month; $day = $day->addDay()) {
+                $date = $day->format('Y-m-d');
+
+                $days[] = [
+                    'date' => $date,
+                    'day' => $day->day,
+                    'label' => LocalTime::dateLabel($day),
+                    'bookable' => isset($slots[$date]),
+                    'today' => $date === $today,
+                ];
+            }
+
+            $months[] = [
+                'key' => $first->format('Y-m'),
+                'label' => Str::ucfirst($first->locale(app()->getLocale())->isoFormat('MMMM YYYY')),
+                // Тиждень починається з понеділка: скільки порожніх клітинок перед першим числом
+                'offset' => $first->dayOfWeekIso - 1,
+                'days' => $days,
+            ];
+        }
+
+        return [
+            'guests' => $this->guests,
+            'date' => $this->date,
+            'time' => $this->time,
+            'maxGuests' => $this->maxGuests(),
+            'slots' => $slots,
+            'months' => $months,
+        ];
     }
 
     private function slotIsAvailable(): bool
@@ -712,12 +729,6 @@ class BookingWizard extends Component
      */
     private function restoreState(): void
     {
-        $now = LocalTime::now();
-
-        if ($this->month < $now->format('Y-m') || LocalTime::parse($this->month.'-01') === null) {
-            $this->month = $now->format('Y-m');
-        }
-
         $day = $this->day();
 
         if ($day !== null && ! $this->availability()->isBookableDate($day)) {
@@ -751,6 +762,41 @@ class BookingWizard extends Component
         }
     }
 
+    /**
+     * План залу на головній веде сюди з обраними датою, часом і столиком: /booking?date=…&time=…&table=….
+     * Адреса — дані від гостя, тож вибір проходить ті самі перевірки, що й у майстрі.
+     */
+    private function applyLink(): void
+    {
+        $date = request()->query('date');
+        $time = request()->query('time');
+        $table = $this->availability()->bookableTables()->firstWhere('id', (int) request()->query('table'));
+
+        if (! is_string($date) || ! is_string($time) || $table === null) {
+            return;
+        }
+
+        $guests = min($this->maxGuests(), max($table->min_guests, min($this->guests, $table->seats)));
+
+        $this->doneToken = null;
+        $this->applyWhen($guests, $date, $time);
+
+        if ($this->time === null) {
+            $this->step = 1;
+            $this->notice = __('booking.errors.slot');
+
+            return;
+        }
+
+        $this->step = 2;
+        $this->hallId = $table->hall_id;
+
+        // Гість міг перейти за посиланням удруге: власне утримання заважати не має
+        if (! $this->holdTable($table->id) && $this->notice === '') {
+            $this->notice = __('booking.errors.table_taken');
+        }
+    }
+
     private function validateContacts(): void
     {
         $this->validate(
@@ -761,7 +807,8 @@ class BookingWizard extends Component
                         $fail(__('booking.contacts.phone_invalid'));
                     }
                 }],
-                'email' => ['required', 'email', 'max:255'],
+                // Необов'язковий, але якщо вказаний — перевіряється: лист на адресу з помилкою просто зник би
+                'email' => ['nullable', 'email', 'max:255'],
                 'comment' => ['nullable', 'string', 'max:500'],
                 'consent' => ['accepted'],
             ],

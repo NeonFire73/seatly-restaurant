@@ -98,7 +98,8 @@ it('з відкритим замовленням першою показує р�
         ->assertSee(__('table.item_status.cooking'))
         ->assertDontSee('Деруни')
         ->assertSeeInOrder([__('table.bill.subtotal'), '370 ₴', __('table.bill.paid'), '100 ₴', __('table.bill.due'), '270 ₴'])
-        ->assertSeeHtml('wire:poll.5s');
+        // Без з'єднання з Reverb рахунок перечитується опитуванням (частина 2, п. 7.11)
+        ->assertSeeHtml('&quot;fallback&quot;:5');
 });
 
 it('не показує персональних даних гостя й чужих замовлень', function () {

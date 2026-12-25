@@ -23,6 +23,6 @@
         x-cloak
         x-transition.opacity.duration.200ms
         x-text="message"
-        class="max-w-sm rounded-card bg-ink px-4 py-3 text-center text-sm font-medium text-surface shadow-lg"
+        class="max-w-sm rounded-card bg-ink px-5.5 py-3.5 text-center font-medium text-surface outline-1 outline-surface"
     ></p>
 </div>

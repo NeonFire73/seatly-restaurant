@@ -84,6 +84,7 @@ return [
      */
     'content_blocks' => [
         'home.hero' => ['label' => 'Головна: перший екран', 'fields' => ['title', 'subtitle', 'button_label', 'button_url', 'image']],
+        'home.hall' => ['label' => 'Головна: план залу', 'fields' => ['title', 'subtitle']],
         'home.about' => ['label' => 'Головна: коротко про ресторан', 'fields' => ['title', 'body', 'button_label', 'button_url', 'image']],
         'home.how_it_works' => ['label' => 'Головна: «Як це працює», заголовок', 'fields' => ['title', 'subtitle']],
         'home.step_book' => ['label' => 'Головна: крок 1 «Забронюйте»', 'fields' => ['title', 'body']],
@@ -91,6 +92,14 @@ return [
         'home.step_pay' => ['label' => 'Головна: крок 3 «Оплатіть за QR»', 'fields' => ['title', 'body']],
         'about.story' => ['label' => 'Про ресторан: історія', 'fields' => ['title', 'subtitle', 'body', 'image']],
         'about.kitchen' => ['label' => 'Про ресторан: кухня', 'fields' => ['title', 'body', 'image']],
+    ],
+
+    // Тарілки на першому екрані головної: фото страви з демо-меню → її вирізана версія в public/images/home
+    // (поруч лежить зменшена копія «-small»). Якщо фото страви замінили, тарілка зникає з першого екрана.
+    'hero_plates' => [
+        'dishes/tom-yum.jpg' => ['file' => 'plate-tom-yum', 'width' => 734, 'height' => 720],
+        'dishes/mushroom-risotto.jpg' => ['file' => 'plate-mushroom-risotto', 'width' => 790, 'height' => 792],
+        'dishes/potato-varenyky.jpg' => ['file' => 'plate-potato-varenyky', 'width' => 920, 'height' => 724],
     ],
 
     // Сторінки, для яких редагуються SEO-дані
