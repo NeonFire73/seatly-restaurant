@@ -7,6 +7,8 @@
     'noindex' => false,
     // Мікророзмітка schema.org для сторінки: масив, який піде в JSON-LD
     'schema' => null,
+    // Остання секція сторінки — темна й переходить у підвал без відступу (головна)
+    'joinedFooter' => false,
 ])
 
 @php
@@ -60,7 +62,7 @@
         @livewireStyles
     </head>
     <body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
-        <a href="#content" class="sr-only z-50 rounded-full bg-ink px-4 py-2 text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        <a href="#content" class="sr-only z-50 rounded-card bg-ink px-4 py-2 text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
             {{ __('site.skip_to_content') }}
         </a>
 
@@ -70,7 +72,7 @@
             {{ $slot }}
         </main>
 
-        <x-site.footer />
+        <x-site.footer :joined="$joinedFooter" />
 
         @livewireScripts
     </body>

@@ -7,7 +7,7 @@
 
 @php
     $invalid = $error !== null && $errors->has($error);
-    $classes = 'w-full rounded-xl border bg-surface px-4 text-base placeholder:text-ink-soft focus:border-ink focus:outline-none';
+    $classes = 'w-full rounded-card border bg-surface px-4 text-base transition-colors placeholder:text-ink-soft focus:border-ink focus:outline-1 focus:outline-offset-0 focus:outline-ink';
 
     if ($invalid) {
         $classes .= ' border-danger';
@@ -21,7 +21,7 @@
         id="{{ $id }}"
         aria-describedby="{{ $id }}-hint {{ $id }}-error"
         @if ($invalid) aria-invalid="true" @endif
-        {{ $attributes->class($classes.' min-h-24 py-3') }}
+        {{ $attributes->class($classes.' min-h-28 py-3') }}
     ></textarea>
 @else
     <input
@@ -29,6 +29,6 @@
         type="{{ $type }}"
         aria-describedby="{{ $id }}-hint {{ $id }}-error"
         @if ($invalid) aria-invalid="true" @endif
-        {{ $attributes->class($classes.' h-12') }}
+        {{ $attributes->class($classes.' h-13') }}
     >
 @endif

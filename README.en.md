@@ -51,7 +51,7 @@ Three routes that take you through the project in ten minutes. Demo accounts and
 
 1. Open the site and press "Забронювати" (Book), or go straight to `/en/booking` for the English wizard.
 2. Pick the number of guests, a date and a time, then a free table on the floor plan. Taken tables and tables of the wrong size are disabled.
-3. Enter a name, phone and e-mail. On the dishes step you can add a pre-order or skip it.
+3. Enter a name and phone (e-mail is optional: the confirmation goes there). On the dishes step you can add a pre-order or skip it.
 4. Press "Book". If you added dishes, the button reads "Book and pay": a test payment page opens — choose "Оплатити успішно" (Pay successfully).
 5. You should see a confirmation with the booking number and a link to the booking page, where the booking can be cancelled. By default the guest's e-mail is written to `storage/logs/laravel.log`.
 6. Sign in to the admin panel as `manager@seatly.test`: the booking is under "Бронювання" (Bookings), and paid dishes are on the "Кухня" (Kitchen) page in the "До часу" (Scheduled) column.

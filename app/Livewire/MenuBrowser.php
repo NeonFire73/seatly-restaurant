@@ -6,7 +6,6 @@ use App\Enums\Allergen;
 use App\Enums\DishTag;
 use App\Filament\Support\Translations;
 use App\Livewire\Concerns\KeepsPageLocale;
-use App\Models\Dish;
 use App\Models\MenuCategory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,19 +33,6 @@ class MenuBrowser extends Component
     /** @var list<string> */
     #[Url(except: [])]
     public array $without = [];
-
-    public ?int $openDishId = null;
-
-    public function showDish(int $id): void
-    {
-        $this->openDishId = $id;
-        $this->dispatch('dish-opened');
-    }
-
-    public function closeDish(): void
-    {
-        $this->openDishId = null;
-    }
 
     public function resetFilters(): void
     {
@@ -98,20 +84,9 @@ class MenuBrowser extends Component
             }])
             ->get()
             ->filter(fn (MenuCategory $category) => $category->dishes->isNotEmpty())
+            // Рядок страви показує назву категорії у вікні деталей: без цього — окремий запит на кожну страву
+            ->each(fn (MenuCategory $category) => $category->dishes->each->setRelation('category', $category))
             ->values();
-    }
-
-    #[Computed]
-    public function openDish(): ?Dish
-    {
-        if ($this->openDishId === null) {
-            return null;
-        }
-
-        // Ідентифікатор приходить із браузера: страви вимкненої категорії на сайті не видно, тож і тут її немає
-        return Dish::with('category')
-            ->whereHas('category', fn (Builder $query) => $query->where('is_active', true))
-            ->find($this->openDishId);
     }
 
     public function render(): View

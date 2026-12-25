@@ -81,7 +81,7 @@ class TablePage extends Component
         $order = $this->table?->openOrder();
 
         $order?->load(['waiter', 'items' => function (HasMany $relation): void {
-            $relation->getQuery()->where('status', '!=', OrderItemStatus::Cancelled)->orderBy('id');
+            $relation->getQuery()->where('status', '!=', OrderItemStatus::Cancelled)->orderBy('id')->with('dish');
         }]);
 
         return $order;

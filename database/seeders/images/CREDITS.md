@@ -2,6 +2,8 @@
 
 Усі знімки взято з Wikimedia Commons. Їх обрізано до кадру 4:3 і зменшено щонайбільше до 1200×900 пікселів; інших змін немає. Ліцензії CC BY і CC BY-SA вимагають зазначати автора й ліцензію, а CC BY-SA — ще й поширювати змінені копії на тих самих умовах, тож цей файл має лишатися поруч зі знімками.
 
+Тарілки першого екрана (`public/images/home/plate-*.webp`) вирізано з трьох цих самих знімків — `tom-yum`, `mushroom-risotto` і `potato-varenyky`: прибрано тло навколо посуду. Автори й ліцензії ті самі, що й в оригіналів у таблиці.
+
 | Файл | Оригінал | Автор | Ліцензія |
 |---|---|---|---|
 | `dishes/borscht-with-garlic-buns.jpg` | [Ukrainian Borsch with Pampushky in Zaporizhia.JPG](https://commons.wikimedia.org/wiki/File:Ukrainian_Borsch_with_Pampushky_in_Zaporizhia.JPG) | Brücke-Osteuropa | Public domain |

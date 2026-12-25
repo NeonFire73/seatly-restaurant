@@ -52,12 +52,19 @@ class ContentSeeder extends Seeder
     {
         return [
             'home.hero' => [
-                'title' => ['uk' => 'Ваш столик біля води', 'en' => 'Your table by the water'],
+                'title' => ['uk' => 'Вечеря на березі Дніпра', 'en' => 'Dinner on the Dnipro'],
                 'subtitle' => [
-                    'uk' => 'Ресторан на набережній: оберіть місце на схемі залу, замовте страви заздалегідь і розрахуйтеся за QR-кодом.',
-                    'en' => 'A riverside restaurant: pick your seat on the floor plan, pre-order your dishes and pay by QR code.',
+                    'uk' => 'Ресторан на Набережному шосе в Києві. Оберіть столик на плані залу, а страви можна замовити заздалегідь.',
+                    'en' => 'A riverside restaurant in Kyiv. Pick your table on the floor plan and, if you like, order your dishes in advance.',
                 ],
                 'button_label' => ['uk' => 'Забронювати столик', 'en' => 'Book a table'],
+            ],
+            'home.hall' => [
+                'title' => ['uk' => 'Ваш столик біля води', 'en' => 'Your table by the water'],
+                'subtitle' => [
+                    'uk' => 'Оберіть час і місце. Форма й колір показують, на скількох гостей столик, а порожній контур означає, що його вже зайнято.',
+                    'en' => 'Choose a time and a seat. Shape and colour show how many guests a table fits; an empty outline means it is taken.',
+                ],
             ],
             'home.about' => [
                 'title' => ['uk' => 'Про нас', 'en' => 'About us'],
@@ -74,8 +81,8 @@ class ContentSeeder extends Seeder
             'home.step_book' => [
                 'title' => ['uk' => 'Забронюйте', 'en' => 'Book'],
                 'body' => [
-                    'uk' => 'Оберіть дату, час і конкретний столик на схемі залу. Підтвердження прийде на пошту.',
-                    'en' => 'Choose a date, time and the exact table on the floor plan. Confirmation arrives by email.',
+                    'uk' => 'Оберіть дату, час і конкретний столик на схемі залу.',
+                    'en' => 'Choose a date, time and the exact table on the floor plan.',
                 ],
             ],
             'home.step_preorder' => [
@@ -122,8 +129,8 @@ class ContentSeeder extends Seeder
             'privacy' => [
                 'title' => ['uk' => 'Політика конфіденційності', 'en' => 'Privacy policy'],
                 'body' => [
-                    'uk' => $demoUk.'<h2>Які дані ми збираємо</h2><p>Під час бронювання — ім\'я, телефон і e-mail, щоб підтвердити візит і надіслати нагадування.</p><h2>Як ми їх використовуємо</h2><ul><li>для підтвердження й нагадування про бронювання;</li><li>для надсилання квитанцій про оплату.</li></ul><h2>Платежі</h2><p>Дані карток обробляє платіжний провайдер; сайт їх не отримує й не зберігає.</p><h2>Зв\'язок</h2><p>Питання щодо даних надсилайте на <a href="mailto:hello@seatly.restaurant.ua">hello@seatly.restaurant.ua</a>.</p>',
-                    'en' => $demoEn.'<h2>What we collect</h2><p>When you book — your name, phone and email, to confirm the visit and send a reminder.</p><h2>How we use it</h2><ul><li>to confirm and remind you about the booking;</li><li>to send payment receipts.</li></ul><h2>Payments</h2><p>Card details are processed by the payment provider; the website never receives or stores them.</p><h2>Contact</h2><p>Send data questions to <a href="mailto:hello@seatly.restaurant.ua">hello@seatly.restaurant.ua</a>.</p>',
+                    'uk' => $demoUk.'<h2>Які дані ми збираємо</h2><p>Під час бронювання — ім\'я й телефон, щоб підтвердити візит, а якщо ви вкажете e-mail — і його, щоб надіслати підтвердження й нагадування.</p><h2>Як ми їх використовуємо</h2><ul><li>для підтвердження й нагадування про бронювання;</li><li>для надсилання квитанцій про оплату.</li></ul><h2>Платежі</h2><p>Дані карток обробляє платіжний провайдер; сайт їх не отримує й не зберігає.</p><h2>Зв\'язок</h2><p>Питання щодо даних надсилайте на <a href="mailto:hello@seatly.restaurant.ua">hello@seatly.restaurant.ua</a>.</p>',
+                    'en' => $demoEn.'<h2>What we collect</h2><p>When you book — your name and phone, to confirm the visit, and your email if you provide it, to send the confirmation and a reminder.</p><h2>How we use it</h2><ul><li>to confirm and remind you about the booking;</li><li>to send payment receipts.</li></ul><h2>Payments</h2><p>Card details are processed by the payment provider; the website never receives or stores them.</p><h2>Contact</h2><p>Send data questions to <a href="mailto:hello@seatly.restaurant.ua">hello@seatly.restaurant.ua</a>.</p>',
                 ],
             ],
             'offer' => [

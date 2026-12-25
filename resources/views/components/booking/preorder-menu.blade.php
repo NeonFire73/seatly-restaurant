@@ -10,30 +10,31 @@
 @endphp
 
 {{-- Меню в режимі кошика (частина 1, п. 5.3). Компонент-господар має методи addDish і removeDish (трейт HasPreorderCart) --}}
-<div {{ $attributes->class('space-y-6') }}>
+<div {{ $attributes->class('space-y-9') }}>
     @forelse ($categories as $category)
         <section aria-labelledby="preorder-category-{{ $category->id }}">
-            <h3 id="preorder-category-{{ $category->id }}" class="text-sm font-semibold uppercase tracking-wide text-ink-soft">{{ $category->name }}</h3>
+            <h3 id="preorder-category-{{ $category->id }}" class="text-2xl">{{ $category->name }}</h3>
 
-            <ul class="mt-2 divide-y divide-line rounded-card ring-1 ring-line">
+            <ul class="mt-3 divide-y divide-line border-y border-line">
                 @foreach ($category->dishes as $dish)
                     @php
                         $quantity = (int) ($cart[$dish->id] ?? 0);
                     @endphp
-                    <li wire:key="preorder-dish-{{ $dish->id }}" class="flex items-center gap-3 p-3 sm:p-4">
+                    <li wire:key="preorder-dish-{{ $dish->id }}" class="flex items-center gap-4 py-3">
+                        @if ($dish->image)
+                            <x-picture :path="$dish->image" alt="" sizes="64px" class="size-16 shrink-0 rounded-card object-cover" width="64" height="64" />
+                        @endif
                         <div class="min-w-0 flex-1">
-                            <p class="font-medium leading-snug">{{ $dish->name }}</p>
-                            <p class="mt-0.5 text-sm text-ink-soft">
-                                {{ Money::format($dish->price) }}
-                                @if ($dish->weight && $dish->unit)
-                                    · {{ $dish->weight }} {{ __('site.units.'.$dish->unit->value) }}
-                                @endif
+                            <p class="font-semibold leading-snug">{{ $dish->name }}</p>
+                            <p class="mt-0.5 text-ink-soft">
+                                {{ Money::format($dish->price) }}@if ($dish->weight && $dish->unit), {{ $dish->weight }} {{ __('site.units.'.$dish->unit->value) }}
+@endif
                             </p>
                         </div>
 
                         <div class="flex shrink-0 items-center gap-1">
                             @if ($quantity > 0)
-                                <button type="button" wire:click="removeDish({{ $dish->id }})" class="inline-flex size-11 items-center justify-center rounded-full border border-line transition-colors hover:border-ink">
+                                <button type="button" wire:click="removeDish({{ $dish->id }})" class="inline-flex size-11 items-center justify-center cursor-pointer rounded-card border border-line transition-colors hover:border-ink">
                                     <x-site.icon name="minus" class="size-4" />
                                     <span class="sr-only">{{ __('booking.preorder.remove', ['dish' => $dish->name]) }}</span>
                                 </button>
@@ -43,8 +44,8 @@
                                 type="button"
                                 wire:click="addDish({{ $dish->id }})"
                                 @class([
-                                    'inline-flex size-11 items-center justify-center rounded-full border transition-colors',
-                                    'border-brand bg-brand text-on-brand hover:bg-brand-hover' => $quantity > 0,
+                                    'inline-flex size-11 items-center justify-center cursor-pointer rounded-card border transition-colors',
+                                    'border-ink bg-ink text-surface' => $quantity > 0,
                                     'border-ink hover:bg-ink hover:text-surface' => $quantity === 0,
                                 ])
                             >
@@ -57,6 +58,6 @@
             </ul>
         </section>
     @empty
-        <p class="text-sm text-ink-soft">{{ __('booking.preorder.menu_empty') }}</p>
+        <p class="text-ink-soft">{{ __('booking.preorder.menu_empty') }}</p>
     @endforelse
 </div>

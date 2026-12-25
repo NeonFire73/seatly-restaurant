@@ -20,7 +20,7 @@
     <body class="bg-surface font-sans text-ink antialiased">
         <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
             <div>
-                <h1 class="text-xl font-bold tracking-tight">Таблички з QR-кодами</h1>
+                <h1 class="text-block">Таблички з QR-кодами</h1>
                 <p class="text-sm text-ink-soft">Столиків: {{ $cards->count() }}. Після перевипуску токена стару табличку треба замінити.</p>
             </div>
             <div class="flex gap-3">
@@ -36,9 +36,9 @@
         <div class="grid grid-cols-2 gap-4 p-6 print:p-0">
             @foreach ($cards as $card)
                 <section class="qr-card flex flex-col items-center gap-3 rounded-card border border-line p-6 text-center">
-                    <p class="text-2xl font-bold tracking-tight">Seatly</p>
+                    <p class="font-display text-3xl font-medium">Seatly</p>
                     <div class="w-44 [&>svg]:size-full">{!! $card['svg'] !!}</div>
-                    <p class="text-3xl font-bold">Столик № {{ $card['table']->number }}</p>
+                    <p class="font-display text-4xl font-medium">Столик № {{ $card['table']->number }}</p>
                     <p class="text-sm text-ink-soft">{{ $card['table']->hall->name }}</p>
                     <p class="text-sm leading-snug">
                         Наведіть камеру, щоб переглянути меню й рахунок<br>

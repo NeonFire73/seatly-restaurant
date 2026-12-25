@@ -92,10 +92,10 @@ it('не сприймає % і _ у пошуку меню як шаблони', 
     Livewire::test(MenuBrowser::class)->set('search', 'орщ')->assertSee('Борщ');
 });
 
-it('не відкриває страву вимкненої категорії за ідентифікатором', function () {
-    $hidden = Dish::factory()
+it('не віддає в браузер деталі страви з вимкненої категорії', function () {
+    Dish::factory()
         ->for(MenuCategory::factory()->create(['is_active' => false]), 'category')
         ->create(['name' => ['uk' => 'Таємна страва', 'en' => 'Secret dish']]);
 
-    Livewire::test(MenuBrowser::class)->call('showDish', $hidden->id)->assertDontSee('Таємна страва');
+    Livewire::test(MenuBrowser::class)->assertDontSee('Таємна страва');
 });

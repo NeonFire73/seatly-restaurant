@@ -55,6 +55,9 @@ class BookingWizard extends Component
     // цього вистачає, а скрипт із новою сесією на кожен запит не «займе» весь зал
     private const HOLDS_PER_TEN_MINUTES = 40;
 
+    // Ключ відомий і головній: столик, який гість утримує сам, на її плані не має бути зайнятим
+    public const HOLD_OWNER_KEY = 'booking.hold_owner';
+
     #[Session]
     public int $step = 1;
 
@@ -97,7 +100,7 @@ class BookingWizard extends Component
 
     // Випадковий ідентифікатор гостя для утримання столика; з браузера його змінити не можна
     #[Locked]
-    #[Session]
+    #[Session(key: self::HOLD_OWNER_KEY)]
     public string $holdOwner = '';
 
     // Коли закінчиться утримання (мітка часу) — для таймера на екрані
@@ -121,6 +124,7 @@ class BookingWizard extends Component
 
         $this->guests = max(1, min($this->guests, $this->maxGuests()));
         $this->restoreState();
+        $this->applyLink();
     }
 
     /**
@@ -301,6 +305,12 @@ class BookingWizard extends Component
             }
         }
 
+        $email = mb_strtolower(trim($this->email));
+
+        if ($email === '') {
+            $email = null;
+        }
+
         try {
             $reservation = $createReservation->handle(new ReservationData(
                 tableId: $this->tableId,
@@ -308,7 +318,7 @@ class BookingWizard extends Component
                 guests: $this->guests,
                 name: trim($this->name),
                 phone: (string) self::normalizePhone($this->phone),
-                email: mb_strtolower(trim($this->email)),
+                email: $email,
                 comment: $comment,
                 locale: app()->getLocale(),
                 source: ReservationSource::Site,
@@ -752,6 +762,41 @@ class BookingWizard extends Component
         }
     }
 
+    /**
+     * План залу на головній веде сюди з обраними датою, часом і столиком: /booking?date=…&time=…&table=….
+     * Адреса — дані від гостя, тож вибір проходить ті самі перевірки, що й у майстрі.
+     */
+    private function applyLink(): void
+    {
+        $date = request()->query('date');
+        $time = request()->query('time');
+        $table = $this->availability()->bookableTables()->firstWhere('id', (int) request()->query('table'));
+
+        if (! is_string($date) || ! is_string($time) || $table === null) {
+            return;
+        }
+
+        $guests = min($this->maxGuests(), max($table->min_guests, min($this->guests, $table->seats)));
+
+        $this->doneToken = null;
+        $this->applyWhen($guests, $date, $time);
+
+        if ($this->time === null) {
+            $this->step = 1;
+            $this->notice = __('booking.errors.slot');
+
+            return;
+        }
+
+        $this->step = 2;
+        $this->hallId = $table->hall_id;
+
+        // Гість міг перейти за посиланням удруге: власне утримання заважати не має
+        if (! $this->holdTable($table->id) && $this->notice === '') {
+            $this->notice = __('booking.errors.table_taken');
+        }
+    }
+
     private function validateContacts(): void
     {
         $this->validate(
@@ -762,7 +807,8 @@ class BookingWizard extends Component
                         $fail(__('booking.contacts.phone_invalid'));
                     }
                 }],
-                'email' => ['required', 'email', 'max:255'],
+                // Необов'язковий, але якщо вказаний — перевіряється: лист на адресу з помилкою просто зник би
+                'email' => ['nullable', 'email', 'max:255'],
                 'comment' => ['nullable', 'string', 'max:500'],
                 'consent' => ['accepted'],
             ],

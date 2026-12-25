@@ -60,12 +60,23 @@ it('не показує вимкнену категорію', function () {
     Livewire::test(MenuBrowser::class)->assertDontSee('Борщ');
 });
 
-it('відкриває деталі страви з алергенами', function () {
-    Livewire::test(MenuBrowser::class)
-        ->call('showDish', $this->borscht->id)
-        ->assertSet('openDishId', $this->borscht->id)
-        ->assertSee(__('site.menu.allergens'))
-        ->assertSee('Молоко');
+it('кладе деталі страви в рядок меню, щоб вікно відкривалося без запиту', function () {
+    $html = Livewire::test(MenuBrowser::class)->html();
+
+    preg_match_all('/data-dish="([^"]*)"/', $html, $matches);
+    $dishes = collect($matches[1])->map(fn (string $json) => json_decode(html_entity_decode($json, ENT_QUOTES), true));
+
+    expect($dishes)->toHaveCount(2)
+        ->and($dishes->firstWhere('id', $this->borscht->id))->toMatchArray([
+            'name' => 'Борщ',
+            'category' => 'Супи',
+            'allergens' => 'Молоко',
+            'available' => true,
+        ])
+        ->and($dishes->firstWhere('id', $this->soup->id))->toMatchArray([
+            'allergens' => __('site.menu.no_allergens'),
+            'tags' => [__('site.tags.vegan')],
+        ]);
 });
 
 it('зберігає мову сторінки в наступних запитах Livewire', function () {

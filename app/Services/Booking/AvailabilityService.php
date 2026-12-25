@@ -236,10 +236,11 @@ class AvailabilityService
 
     /**
      * Стан кожного активного столика на слот: вільний, зайнятий або не підходить за кількістю гостей.
+     * Без кількості гостей (null, план на головній) — лише вільний чи зайнятий.
      *
      * @return array<int, string> ідентифікатор столика → STATE_*
      */
-    public function tableStates(CarbonInterface $startsAt, int $guests, ?string $holdOwner = null, ?int $ignoreReservationId = null): array
+    public function tableStates(CarbonInterface $startsAt, ?int $guests, ?string $holdOwner = null, ?int $ignoreReservationId = null): array
     {
         $start = LocalTime::of($startsAt);
         $end = $this->endsAt($start);
@@ -250,7 +251,7 @@ class AvailabilityService
         $states = [];
 
         foreach ($tables as $table) {
-            if (! $this->fits($table, $guests)) {
+            if ($guests !== null && ! $this->fits($table, $guests)) {
                 $states[$table->id] = self::STATE_UNFIT;
             } elseif (! $this->isFreeAmong($reservations, $table->id, $start, $end) || $this->holds->isHeld($table->id, $start, $end, $holdOwner)) {
                 $states[$table->id] = self::STATE_BUSY;

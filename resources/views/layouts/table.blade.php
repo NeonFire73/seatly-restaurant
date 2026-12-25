@@ -16,14 +16,14 @@
         @livewireStyles
     </head>
     <body class="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
-        <a href="#content" class="sr-only z-50 rounded-full bg-ink px-4 py-2 text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        <a href="#content" class="sr-only z-50 rounded-card bg-ink px-4 py-2 text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
             {{ __('site.skip_to_content') }}
         </a>
 
-        <header class="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-            <div class="container-site flex h-14 max-w-2xl items-center gap-3">
+        <header class="sticky top-0 z-40 border-b border-line bg-surface">
+            <div class="container-site flex h-16 max-w-2xl items-center gap-3">
                 <x-site.logo />
-                <h1 class="ml-auto text-base font-semibold">{{ __('table.title', ['number' => $number]) }}</h1>
+                <h1 class="ml-auto text-xl sm:text-2xl">{{ __('table.title', ['number' => $number]) }}</h1>
                 <x-site.lang-switcher />
             </div>
         </header>

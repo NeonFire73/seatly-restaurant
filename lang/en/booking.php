@@ -11,12 +11,11 @@ return [
         'preorder' => 'Dishes',
         'confirm' => 'Confirmation',
         'of' => 'Step :current of :total',
+        'done' => '(done)',
     ],
 
     'when' => [
         'guests' => 'Number of guests',
-        'fewer' => 'Fewer guests',
-        'more' => 'More guests',
         'big_party' => 'For parties larger than :count, please call us — we will arrange tables side by side.',
         'date' => 'Date',
         'prev_month' => 'Previous month',
@@ -33,6 +32,8 @@ return [
         'halls' => 'Halls',
         'auto' => 'Pick for me',
         'plan' => 'Floor plan: :hall',
+        'river' => 'Dnipro',
+        'not_picked' => 'not selected',
         'list' => 'Available tables as a list',
         'none' => 'No tables available in this hall at the chosen time.',
         'none_anywhere' => 'No tables left at this time. Please choose another time.',
@@ -55,7 +56,7 @@ return [
         'phone' => 'Phone',
         'phone_hint' => 'Format: +380 XX XXX XX XX',
         'email' => 'E-mail',
-        'email_hint' => 'We will send the confirmation and a link to your booking.',
+        'email_hint' => 'We will send your booking details and a reminder before the visit.',
         'comment' => 'Comment',
         'comment_hint' => 'High chair, birthday, allergies — anything we should know.',
         'optional' => 'optional',
@@ -115,6 +116,13 @@ return [
         ],
     ],
 
+    'pass' => [
+        'title' => 'Your booking',
+        'to_table' => 'Choose a table',
+        'change_when' => 'Change date or time',
+        'to_pay' => 'To pay',
+    ],
+
     'summary' => [
         'heading' => 'Check your details',
         'code' => 'Booking number',
@@ -144,6 +152,7 @@ return [
     'done' => [
         'title' => 'Your table is booked',
         'text' => 'See you soon! The confirmation has been sent to :email.',
+        'text_no_email' => 'See you soon! Save your booking page: it shows the details and lets you cancel the visit.',
         'code' => 'Booking number',
         'calendar' => 'Add to calendar',
         'manage' => 'Booking page',
